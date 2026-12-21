@@ -10,6 +10,13 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { DEFAULT_DB_PATH, migrate, openDatabase } from "./db.mjs";
 import { vaultStatus } from "./vault.mjs";
 import {
+  ConnectorError,
+  buildUpstoxOAuthUrl,
+  connectorStatus,
+  fetchLiveOptionChain,
+  fetchLiveQuotes,
+} from "./connectors.mjs";
+import {
   AUDIT_CATEGORIES,
   ValidationError,
   computePnl,
@@ -451,6 +458,106 @@ async function handleRequest(db, req, res, url) {
     return;
   }
 
+  /* ---------- Live read-only connectors (Upstox primary, Dhan backup) ---------- */
+
+  if (path === "/api/connectors/status" && method === "GET") {
+    const broker = db.prepare("SELECT primary_broker, backup_broker, read_only FROM broker_settings WHERE id = 1").get();
+    sendJson(res, 200, {
+      ...connectorStatus(process.env),
+      primaryBroker: broker?.primary_broker ?? "upstox",
+      backupBroker: broker?.backup_broker ?? "dhan",
+      readOnly: Boolean(broker?.read_only ?? 1),
+    });
+    return;
+  }
+
+  if (path === "/api/connectors/oauth-url" && method === "GET") {
+    const brokerId = url.searchParams.get("broker") ?? "upstox";
+    if (brokerId !== "upstox") {
+      throw new ValidationError(
+        "Official OAuth redirect URL is only implemented for Upstox. For Dhan, generate an access token from the official Dhan web portal and enter it session-only; never share password, PIN or TOTP with this app.",
+      );
+    }
+    const state = `tp_${Date.now().toString(36)}`;
+    const authUrl = buildUpstoxOAuthUrl({
+      clientId: process.env.UPSTOX_CLIENT_ID,
+      redirectUri: process.env.UPSTOX_REDIRECT_URI,
+      state,
+    });
+    sendJson(res, 200, { broker: "upstox", url: authUrl, state, readOnly: true });
+    return;
+  }
+
+  if (path === "/api/connectors/quotes" && method === "POST") {
+    const body = await readJsonBody(req);
+    if (!Array.isArray(body.symbols) || !body.symbols.length) {
+      throw new ValidationError("symbols must be a non-empty array.");
+    }
+    const broker = db.prepare("SELECT primary_broker, backup_broker FROM broker_settings WHERE id = 1").get();
+    const tokens = {
+      upstoxToken: String(req.headers["x-upstox-token"] || req.headers["x-broker-access-token"] || ""),
+      dhanToken: String(req.headers["x-dhan-token"] || req.headers["x-broker-access-token"] || ""),
+      dhanClientId: String(req.headers["x-dhan-client-id"] || req.headers["x-broker-client-id"] || ""),
+    };
+    try {
+      const result = await fetchLiveQuotes({
+        symbols: body.symbols,
+        primary: broker?.primary_broker ?? "upstox",
+        backup: broker?.backup_broker ?? "dhan",
+        tokens,
+        timeoutMs: 8000,
+      });
+      logAudit(
+        db,
+        "broker",
+        "Live read-only quotes fetched",
+        `Source ${result.source}${result.fallbackUsed ? " (backup fallback used)" : ""} · ${result.data.length} instrument(s). Tokens not stored or logged.`,
+      );
+      sendJson(res, 200, result);
+    } catch (error) {
+      if (error instanceof ConnectorError) {
+        sendJson(res, error.status || 502, { error: error.message, attempts: error.attempts ?? [] });
+        return;
+      }
+      throw error;
+    }
+    return;
+  }
+
+  if (path === "/api/connectors/option-chain" && method === "POST") {
+    const body = await readJsonBody(req);
+    const broker = db.prepare("SELECT primary_broker, backup_broker FROM broker_settings WHERE id = 1").get();
+    const tokens = {
+      upstoxToken: String(req.headers["x-upstox-token"] || req.headers["x-broker-access-token"] || ""),
+      dhanToken: String(req.headers["x-dhan-token"] || req.headers["x-broker-access-token"] || ""),
+      dhanClientId: String(req.headers["x-dhan-client-id"] || req.headers["x-broker-client-id"] || ""),
+    };
+    try {
+      const result = await fetchLiveOptionChain({
+        symbol: body.symbol,
+        expiry: body.expiry,
+        primary: broker?.primary_broker ?? "upstox",
+        backup: broker?.backup_broker ?? "dhan",
+        tokens,
+        timeoutMs: 8000,
+      });
+      logAudit(
+        db,
+        "broker",
+        "Live read-only option chain fetched",
+        `Source ${result.source}${result.fallbackUsed ? " (backup fallback used)" : ""} · ${result.data.chain.length} strike(s). Tokens not stored or logged.`,
+      );
+      sendJson(res, 200, result);
+    } catch (error) {
+      if (error instanceof ConnectorError) {
+        sendJson(res, error.status || 502, { error: error.message, attempts: error.attempts ?? [] });
+        return;
+      }
+      throw error;
+    }
+    return;
+  }
+
   /* ---------- Data Vault status ---------- */
 
   if (path === "/api/vault/status" && method === "GET") {
@@ -541,7 +648,10 @@ export function createAppServer({ db, staticDir = DIST_DIR } = {}) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, X-Broker-Access-Token, X-Broker-Client-Id, X-Upstox-Token, X-Dhan-Token, X-Dhan-Client-Id, X-Provider-Key",
+      );
       res.setHeader("Access-Control-Max-Age", "600");
     }
     res.setHeader("X-Content-Type-Options", "nosniff");
