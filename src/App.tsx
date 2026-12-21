@@ -3,6 +3,7 @@ import { TopBar } from "./components/layout/TopBar";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ExpiryDayPage } from "./pages/ExpiryDayPage";
 import { FnoPage } from "./pages/FnoPage";
+import { NewsPage } from "./pages/NewsPage";
 import { OIRadarPage } from "./pages/OIRadarPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { useMarketStore } from "./store/useMarketStore";
@@ -38,6 +39,8 @@ export default function App() {
             <OIRadarPage />
           ) : activePage === "fno" ? (
             <FnoPage />
+          ) : activePage === "news" ? (
+            <NewsPage />
           ) : (
             <PlaceholderPage page={activePage} onOpenExpiry={() => setPage("expiry")} />
           )}
