@@ -8,3 +8,4 @@ build/
 .DS_Store
 *secret*
 *token*
+!scripts/secret-scan.mjs
