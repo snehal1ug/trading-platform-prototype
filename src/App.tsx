@@ -1,5 +1,6 @@
 import { Sidebar } from "./components/layout/Sidebar";
 import { TopBar } from "./components/layout/TopBar";
+import { DashboardPage } from "./pages/DashboardPage";
 import { ExpiryDayPage } from "./pages/ExpiryDayPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { useMarketStore } from "./store/useMarketStore";
@@ -29,6 +30,8 @@ export default function App() {
         <main className="page-content">
           {activePage === "expiry" ? (
             <ExpiryDayPage />
+          ) : activePage === "dashboard" ? (
+            <DashboardPage />
           ) : (
             <PlaceholderPage page={activePage} onOpenExpiry={() => setPage("expiry")} />
           )}
