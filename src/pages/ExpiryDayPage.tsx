@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
+import { ExpiryAlertsCard } from "../components/expiry/ExpiryAlertsCard";
+import { ExpiryPredictionCard } from "../components/expiry/ExpiryPredictionCard";
+import { GreeksWatcher } from "../components/expiry/GreeksWatcher";
 import { MaxPainGauge } from "../components/expiry/MaxPainGauge";
 import { PivotChart } from "../components/expiry/PivotChart";
 import { RiskRewardCard } from "../components/expiry/RiskRewardCard";
 import { StraddleStrangleCard } from "../components/expiry/StraddleStrangleCard";
+import { TimeDecaySellerCard } from "../components/expiry/TimeDecaySellerCard";
 import { IndexDropdown } from "../components/market/IndexDropdown";
 import { DataBadge } from "../components/system/DataBadge";
+import { DataTable, type DataColumn } from "../components/system/DataTable";
 import { INDICES, getExpiries, getIndexById } from "../data/indices";
 import { generateOptionChain } from "../data/optionChain";
 import { formatCompact, formatINR, formatSignedPct } from "../lib/format";
-import { maxPain, pcr, pivots } from "../lib/optionsMath";
+import { maxPain, pcr, pivots, straddleStrangle } from "../lib/optionsMath";
 import { useMarketStore } from "../store/useMarketStore";
-import type { OptionChain } from "../types/options";
+import type { OptionChain, OptionChainRow } from "../types/options";
 
 type LoadStatus = "loading" | "ready" | "error";
 
@@ -79,6 +84,8 @@ export function ExpiryDayPage() {
     const pivotLevels = pivots(high, low, spot);
     const snapshotRows = chain.filter((row) => Math.abs(row.strike - atm.strike) <= CHAIN_DISPLAY_RADIUS * index.strikeStep);
     const changePct = index.previousClose ? ((spot - index.previousClose) / index.previousClose) * 100 : 0;
+    const straddle = straddleStrangle(chain, spot);
+    const straddlePremium = straddle?.straddlePremium ?? 0;
     return {
       spot,
       atm,
@@ -89,10 +96,74 @@ export function ExpiryDayPage() {
       pivotLevels,
       snapshotRows,
       changePct,
+      straddle,
+      straddlePremium,
+      support: pivotLevels.s1,
+      resistance: pivotLevels.r1,
     };
   }, [chain, index, status]);
 
   const isRefreshing = status === "loading";
+
+  const chainColumns: Array<DataColumn<OptionChainRow>> = [
+    {
+      key: "strike",
+      label: "Strike",
+      align: "left",
+      render: (row) => {
+        if (!derived) return formatINR(row.strike);
+        const isAtm = row.strike === derived.atm.strike;
+        const isMaxPain = row.strike === derived.maxPainStrike;
+        return (
+          <span className="chain-strike">
+            <strong>{formatINR(row.strike)}</strong>
+            {isMaxPain ? <span className="pill pill--warn table-tag">Max pain</span> : null}
+            {isAtm && !isMaxPain ? <span className="pill pill--info table-tag">ATM</span> : null}
+          </span>
+        );
+      },
+    },
+    { key: "call-oi", label: "Call OI", render: (row) => formatCompact(row.callOI) },
+    {
+      key: "call-doi",
+      label: "Call ΔOI",
+      render: (row) => (
+        <span className={row.callChangeOI >= 0 ? "text-up" : "text-down"}>
+          {row.callChangeOI >= 0 ? "+" : ""}
+          {formatCompact(row.callChangeOI)}
+        </span>
+      ),
+    },
+    { key: "call-iv", label: "Call IV", render: (row) => `${row.callIV.toFixed(1)}%` },
+    { key: "call-ltp", label: "Call LTP", render: (row) => formatINR(row.callLTP) },
+    {
+      key: "call-chg",
+      label: "Call Chg%",
+      render: (row) => (
+        <span className={row.callChangePct >= 0 ? "text-up" : "text-down"}>{formatSignedPct(row.callChangePct)}</span>
+      ),
+    },
+    { key: "put-ltp", label: "Put LTP", render: (row) => formatINR(row.putLTP) },
+    {
+      key: "put-chg",
+      label: "Put Chg%",
+      render: (row) => (
+        <span className={row.putChangePct >= 0 ? "text-up" : "text-down"}>{formatSignedPct(row.putChangePct)}</span>
+      ),
+    },
+    { key: "put-iv", label: "Put IV", render: (row) => `${row.putIV.toFixed(1)}%` },
+    {
+      key: "put-doi",
+      label: "Put ΔOI",
+      render: (row) => (
+        <span className={row.putChangeOI >= 0 ? "text-up" : "text-down"}>
+          {row.putChangeOI >= 0 ? "+" : ""}
+          {formatCompact(row.putChangeOI)}
+        </span>
+      ),
+    },
+    { key: "put-oi", label: "Put OI", render: (row) => formatCompact(row.putOI) },
+  ];
 
   return (
     <div className="page">
@@ -101,8 +172,9 @@ export function ExpiryDayPage() {
           <div className="eyebrow">Expiry Day · Issue #1</div>
           <h1>Expiry Day Desk</h1>
           <p className="page-subtitle">
-            Max pain, straddle/strangle pressure, pivot ladder and risk:reward for {index.name}. Quotes are simulated
-            until the live broker feed is connected.
+            Max pain, momentum vs sideways prediction, entry/stop alerts, straddle/strangle pressure, Greeks watcher,
+            time-decay seller view, pivot ladder and risk:reward for {index.name}. Quotes are simulated until the live
+            broker feed is connected.
           </p>
         </div>
         <div className="page-header__right">
@@ -182,8 +254,37 @@ export function ExpiryDayPage() {
           />
 
           <div className="grid-2">
+            <ExpiryPredictionCard
+              spot={derived.spot}
+              maxPainStrike={derived.maxPainStrike}
+              pcrValue={derived.pcrValue}
+              straddlePremium={derived.straddlePremium}
+              support={derived.support}
+              resistance={derived.resistance}
+              momentumPct={derived.changePct}
+            />
+            <ExpiryAlertsCard
+              spot={derived.spot}
+              maxPainStrike={derived.maxPainStrike}
+              straddlePremium={derived.straddlePremium}
+              support={derived.support}
+              resistance={derived.resistance}
+            />
+          </div>
+
+          <div className="grid-2">
             <StraddleStrangleCard chain={chain} spot={derived.spot} />
             <RiskRewardCard spot={derived.spot} />
+          </div>
+
+          <div className="grid-2">
+            <GreeksWatcher chain={chain} spot={derived.spot} daysToExpiry={effectiveExpiry?.dte ?? 0} />
+            <TimeDecaySellerCard
+              startPremium={derived.straddlePremium}
+              daysToExpiry={effectiveExpiry?.dte ?? 0}
+              atmStrike={derived.atm.strike}
+              spot={derived.spot}
+            />
           </div>
 
           <PivotChart spot={derived.spot} levels={derived.pivotLevels} />
@@ -199,51 +300,16 @@ export function ExpiryDayPage() {
               </div>
               <DataBadge />
             </div>
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Strike</th>
-                    <th scope="col">Call OI</th>
-                    <th scope="col">Call ΔOI</th>
-                    <th scope="col">Call LTP</th>
-                    <th scope="col">Put LTP</th>
-                    <th scope="col">Put ΔOI</th>
-                    <th scope="col">Put OI</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {derived.snapshotRows.map((row) => {
-                    const isAtm = row.strike === derived.atm.strike;
-                    const isMaxPain = row.strike === derived.maxPainStrike;
-                    return (
-                      <tr
-                        key={row.strike}
-                        className={`${isAtm ? "row-atm" : ""}${isMaxPain ? " row-max-pain" : ""}`.trim()}
-                      >
-                        <td>
-                          {formatINR(row.strike)}
-                          {isMaxPain ? <span className="pill pill--warn table-tag">Max pain</span> : null}
-                          {isAtm && !isMaxPain ? <span className="pill pill--info table-tag">ATM</span> : null}
-                        </td>
-                        <td>{formatCompact(row.callOI)}</td>
-                        <td className={row.callChangeOI >= 0 ? "text-up" : "text-down"}>
-                          {row.callChangeOI >= 0 ? "+" : ""}
-                          {formatCompact(row.callChangeOI)}
-                        </td>
-                        <td>{formatINR(row.callLTP)}</td>
-                        <td>{formatINR(row.putLTP)}</td>
-                        <td className={row.putChangeOI >= 0 ? "text-up" : "text-down"}>
-                          {row.putChangeOI >= 0 ? "+" : ""}
-                          {formatCompact(row.putChangeOI)}
-                        </td>
-                        <td>{formatCompact(row.putOI)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              columns={chainColumns}
+              rows={derived.snapshotRows}
+              rowKey={(row) => row.strike}
+              rowClassName={(row) =>
+                `${row.strike === derived.atm.strike ? "row-atm" : ""}${row.strike === derived.maxPainStrike ? " row-max-pain" : ""}`.trim()
+              }
+              minWidth={1040}
+              ariaLabel="Option chain snapshot"
+            />
             {isRefreshing ? <p className="loading-caption">Refreshing…</p> : null}
           </section>
         </>

@@ -53,42 +53,43 @@ export const NAV_SECTIONS: NavSection[] = [
 export const PAGE_META: Record<PageId, { title: string; description: string }> = {
   expiry: {
     title: "Expiry Day",
-    description: "Max pain, straddle/strangle pressure, pivot ladder and risk:reward for the selected index and expiry.",
+    description:
+      "Max pain, momentum vs sideways prediction, entry/stop alerts, straddle/strangle pressure, Greeks watcher, time-decay seller view, pivot ladder and risk:reward for the selected index and expiry.",
   },
   dashboard: {
     title: "Dashboard",
-    description: "Index cards, heatmap and bulls vs bears overview. Planned in the next frontend pass.",
+    description: "Indian and global index cards, sector/global heatmaps, bulls vs bears breadth, top movers and money flow.",
   },
   radar: {
     title: "Options Radar",
-    description: "OI buildup radar with buyer/seller classification and smart strike filters. Planned next.",
+    description: "OI buildup radar with buyer/seller views, buildup/covering colours, PCR, OI walls and smart strike filters.",
   },
   fno: {
     title: "F&O Stocks",
-    description: "F&O universe table with option chain drill-down. Planned next.",
+    description: "218-stock F&O universe plus NSE/BSE indices with search, sector filter, sorting, buildup badges and heatmap colours.",
   },
   news: {
     title: "News & Impact",
-    description: "Indian and global market news with impact badges. Planned next.",
+    description: "Global, India and major-impact market headlines with High/Medium/Low impact badges.",
   },
   broker: {
     title: "Broker Connect",
-    description: "Zerodha, Kotak, Fyers, Upstox, mStock, Dhan and Groww connectors. Read-only by default, live orders locked.",
+    description: "Zerodha, Kotak, Fyers, Upstox, mStock, Dhan and Groww OAuth-only connectors with primary/backup selection, fetch toggles and read-only lock.",
   },
   agent: {
     title: "AI Agent",
-    description: "Agent control room, provider settings and Pine Script library. Planned next.",
+    description: "Agent control room with kill switch and session lock, multi-provider model fallback settings and copyable Pine Script library.",
   },
   trading: {
     title: "Paper Trading",
-    description: "Simulated order pad, trade log form and trade log table. Planned next.",
+    description: "Simulated paper order pad with SL-side and risk-% validation, R:R preview, persistent trade logs and realised P&L.",
   },
   testing: {
     title: "Testing Build",
-    description: "Five-year strategy backtest, equity curve and leaderboard. Planned next.",
+    description: "Five-year model-simulated NIFTY/BANKNIFTY/Full F&O backtests with equity curve, strategy leaderboard and saved runs.",
   },
   validation: {
     title: "Validation Center",
-    description: "Secret scanning, kill switch and audit log. Planned next.",
+    description: "In-browser run-all-tests suite, kill switch and session lock controls, searchable audit log and local secret scanning.",
   },
 };
