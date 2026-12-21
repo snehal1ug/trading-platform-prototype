@@ -59,6 +59,13 @@ export function generateOptionChain(index: MarketIndex, expiryDate: string): Opt
     const callIV = 11.5 + distance * 0.55 + rand() * 1.4;
     const putIV = 12.5 + distance * 0.65 + rand() * 1.6;
 
+    // Simulated premium change vs previous close: loosely tied to OI build-up
+    // so the radar shows a realistic mix of all four buildup regimes.
+    const callOIChangePct = callOI ? (callChangeOI / callOI) * 100 : 0;
+    const putOIChangePct = putOI ? (putChangeOI / putOI) * 100 : 0;
+    const callChangePct = Number((callOIChangePct * (0.9 + rand() * 0.5) + (rand() - 0.5) * 2.4).toFixed(2));
+    const putChangePct = Number((putOIChangePct * (0.9 + rand() * 0.5) + (rand() - 0.5) * 2.4).toFixed(2));
+
     chain.push({
       strike,
       callOI,
@@ -67,6 +74,8 @@ export function generateOptionChain(index: MarketIndex, expiryDate: string): Opt
       putChangeOI,
       callLTP: Number(callLTP.toFixed(2)),
       putLTP: Number(putLTP.toFixed(2)),
+      callChangePct,
+      putChangePct,
       callIV: Number(callIV.toFixed(2)),
       putIV: Number(putIV.toFixed(2)),
     });

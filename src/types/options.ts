@@ -6,6 +6,9 @@ export interface OptionChainRow {
   putChangeOI: number;
   callLTP: number;
   putLTP: number;
+  /** Premium change vs previous session close, in percent (simulated). */
+  callChangePct: number;
+  putChangePct: number;
   callIV: number;
   putIV: number;
 }
