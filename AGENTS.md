@@ -39,10 +39,16 @@ You can tell the agent which project to work on by naming its path. The agent wi
 
 If no project is specified, ask which repository you want to work in.
 
+## Git safety (prevents context-bloat compaction)
+
+- Before any git command, confirm the repo root matches the project: `git -C <project> rev-parse --show-toplevel` must equal `<project>`.
+- If the project folder has no `.git`, run git commands only after `git init` or by cloning the real repo into that folder. Never run `git status` from a parent/home directory.
+- Never scan outside the project root (`../../`, home dir). Scope all `ls/find/grep/git` to `<project>`.
+
 ## Project Memory System
 
 Located at `<root>/.project-memory/`:
-- `state.md` — goal, progress, blockers, next steps
+- `state.md` — current goal, progress, blockers, next steps
 - `learnings.md` — accumulated patterns, gotchas, conventions
 - `journal/YYYY-MM-DD.md` — per-session logs
 - `decisions/adr-NNN-title.md` — architecture decisions
