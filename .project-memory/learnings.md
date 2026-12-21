@@ -8,3 +8,8 @@
 - 2026-12-22: Scaffold needs `@types/react`/`@types/react-dom`, `tsconfig.json` and `vite.config.ts` to build; added them. `npm run build` passes.
 - Expiry Day screen uses plain CSS in `src/index.css` (Tailwind dependency present but not wired).
 - Repo still has no `origin` remote; local commits cannot be pushed until one is added.
+- 2026-12-22: `origin` added and all frontend commits pushed through `e5d7819`. Plain CSS convention holds; reuse `.card`, `.pill`, `.radar-controls`, `.field`, `.stat-grid`, `DataTable` (mobile cards), `FormulaNote`, `Tabs`, `DataBadge`.
+- 2026-12-22: `DataTable` supports `rowClassName`; option chain snapshot uses it for ATM/max-pain highlights.
+- 2026-12-22: Backtest engine (`src/lib/backtest.ts`) is deterministic seeded simulation; keep "Model-simulated" badges until real bhavcopy replay replaces it.
+- 2026-12-22: Validation suite in `ValidationPage.tsx` mirrors Vitest coverage (12 checks); `npm run validate` runs secret-scan → typecheck → test → build.
+- 2026-12-22: `package.json` scripts already reference `server/index.mjs` and `server/migrate.mjs`; those files still need to be implemented for Issue #2.

@@ -1,44 +1,54 @@
 # Project State — trading-platform-prototype
 
-> Last updated: 2026-12-22 (verified against disk)
+> Last updated: 2026-12-22 (verified against disk and `git log`)
 
 ## Goal
 Indian F&O Trading Platform Prototype: Options OI Radar, Expiry Day Max Pain, Straddle/Strangle Pressure Mapping, AI Agent integration, Pine Script library, Paper Trading, 5-year backtest testing.
 
 ## Active Context
-Frontend scaffold is extracted on disk (`docs/`, `package.json`, `index.html`, `src/`). Repo has a local `main` branch with no remote configured — pushes are not possible until `origin` is added. `npm install`, `npm run build` (tsc --noEmit + vite build) and Vite dev server verified.
+- Repo root: `/Users/snehalpatel/Downloads/trading-platform`, branch `main` tracks `origin/main` (`https://github.com/snehal1ug/trading-platform-prototype.git`).
+- Latest pushed commit: `e5d7819` (expiry enhancements). All frontend screens are built and routed in `src/App.tsx`.
+- `npm run validate` = secret scan → typecheck → Vitest (18 tests) → production build; all passing.
+- GitHub secret scanning + push protection enabled on repo; `.github/workflows/ci.yml` runs validation on push/PR.
 
 ## Progress (verified)
-- [x] migrations/ (0002, 0003, 0005, 0007) + .env.example + ISSUES.md + README.md
-- [x] Full MIT LICENSE restored from scaffold zip (replaces truncated text)
-- [x] Frontend scaffold on disk + tsconfig.json, vite.config.ts, @types/react, @types/react-dom added
-- [x] Issue #1 (partial): Sidebar, IndexDropdown, Expiry Day screen with MaxPainGauge, StraddleStrangleCard, PivotChart, RiskRewardCard, Option Chain Snapshot
-- [x] Simulated data layer: data/indices.ts, data/optionChain.ts, types, format helpers, Zustand store
-- [x] Build verified: `npm run build` passes; UI smoke-tested in Chrome via browse (index switch, expiry switch, sidebar nav, loading/error/empty states)
-- [ ] Remaining pages/data fixtures (Dashboard, Options Radar, F&O, News, Broker, Agent, Paper Trading, Testing, Validation)
-- [ ] Tailwind config (currently plain CSS; tailwindcss dep unused)
-- [ ] Backend + database — NOT started
-- [ ] NSE bhavcopy Data Vault, Upstox/Dhan connectors, 5-year backtest — NOT started
-- [ ] Mobile layout density fix — NOT started
-- [ ] Security hardening — NOT started
-- [ ] Push to GitHub — blocked: no `origin` remote
+- [x] Frontend shell: Sidebar, TopBar, IndexDropdown, Zustand stores (`useMarketStore`, `useTradingStore`), plain CSS dark theme in `src/index.css`.
+- [x] Expiry Day desk: Max Pain gauge, momentum vs sideways prediction, entry/stop alerts, Straddle/Strangle, Greeks watcher (decay/increasing), time-decay seller view, Pivot chart, Risk:Reward, responsive option chain snapshot via `DataTable`. Every calculation shows formula inputs (`FormulaNote`).
+- [x] Dashboard: Indian/global index cards, sector/global heatmaps, Bulls vs Bears, top movers, money flow.
+- [x] Options OI Radar: buyer/seller views, buildup/covering colours, filters, PCR, OI walls.
+- [x] F&O Stocks: 218-stock universe + 6 indices, search, sector filter, sorting, heatmap view, mobile cards.
+- [x] News & Impact: Global / India / Major Impact tabs with impact badges.
+- [x] Broker Connect: 7 brokers, OAuth-only simulated connect, primary/backup, fetch toggles, read-only lock, memory-only masked key.
+- [x] AI Agent: control room (kill switch/session lock), provider settings (Gemini/OpenRouter/DeepSeek/OpenAI-compatible/custom presets, simulated `/models`, fallback chain), Pine library with copy.
+- [x] Paper Trading: order pad with SL-side/qty/risk-% validation, R:R preview, close/delete confirmation, persistent trade logs, realised P&L.
+- [x] Testing Build: deterministic model-simulated 5-year backtest engine + tests, NIFTY/BANKNIFTY/Full F&O, equity curve (Recharts), strategy leaderboard, saved runs. Explicitly labelled model-simulated until Data Vault loaded.
+- [x] Validation & Security Center: in-browser run-all-tests suite (12 checks), kill switch, session lock, searchable audit log; `scripts/secret-scan.mjs`; CI workflow.
+- [x] Simulated data fixtures: `fnoStocks.ts` (218 symbols), `market.ts`, `optionChain.ts`, `indices.ts`; `lib/optionsMath.ts`, `lib/buildup.ts`, `lib/backtest.ts` with unit tests.
+- [ ] Issue #2: Backend + database (`server/index.mjs`, `server/migrate.mjs` referenced in package.json but NOT yet written).
+- [ ] Issue #3: NSE bhavcopy Data Vault 2021–2026 (cash + F&O, corporate actions, lot sizes, expiry calendar, source + download date per file).
+- [ ] Issues #4/#5: Upstox primary read-only + Dhan backup live connectors.
+- [ ] Issue #6: Real 5-year backtest on Data Vault (replace model simulation).
+- [ ] Issue #7: Mobile density polish beyond current responsive tables/cards.
+- [ ] Issue #8: Remaining security hardening tied to backend (session lock enforcement, server-side audit log, live-order lock server-side).
 
-## Decisions (from 2026-12-21 — goal/direction still valid)
+## Decisions
 | # | Decision | Date |
 |---|---|---|
-| 1 | Standalone React frontend rebuild (sidebar, dashboard, expiry day) | 2026-12-21 |
-| 2 | Backend + database (agents, trade logs, broker settings, test runs) | 2026-12-21 |
-| 3 | NSE bhavcopy Data Vault 2021-2026 | 2026-12-21 |
-| 4 | Upstox live data connector (read-only) / Dhan backup connector | 2026-12-21 |
-| 5 | Real 5-year backtest NIFTY/BANKNIFTY/Full F&O | 2026-12-21 |
-| 6 | Mobile layout density fix | 2026-12-21 |
-| 7 | Security: secret scanning, kill switch, audit log | 2026-12-21 |
+| 1 | Standalone React + TS + Vite frontend with plain CSS (no Tailwind wiring), Zustand state navigation | 2026-12-22 |
+| 2 | Backend + database (agents, trade logs, broker settings, test runs) using existing migrations | 2026-12-22 |
+| 3 | NSE bhavcopy Data Vault 2021-2026 | 2026-12-22 |
+| 4 | Upstox live data connector (read-only) / Dhan backup connector | 2026-12-22 |
+| 5 | Real 5-year backtest NIFTY/BANKNIFTY/Full F&O | 2026-12-22 |
+| 6 | Mobile layout density fix | 2026-12-22 |
+| 7 | Security: secret scanning, kill switch, audit log | 2026-12-22 |
+| 8 | Backtest numbers must stay labelled model-simulated until real bhavcopy replay exists | 2026-12-22 |
 
 ## Blockers
-- No git remote configured (`git remote -v` empty) — commit exists locally only; cannot push or open GitHub links until user adds origin.
+- None. (GitHub PATCH for non-provider secret scanning / validity checks returned unchanged status — org/repo plan restriction; basic secret scanning + push protection are enabled.)
 
 ## Next
-1. Add git remote (if pushing to GitHub is desired) and push the local commit.
-2. Build remaining pages/data fixtures per docs/FRONTEND_STRUCTURE.md (Dashboard, Options Radar, F&O Table, BrokerConnect, TestingBuild, etc.).
-3. Wire Tailwind config or keep plain CSS convention.
-4. Backend + database, then NSE bhavcopy Data Vault / Upstox connector / 5-year backtest.
+1. Issue #2: implement `server/migrate.mjs` and `server/index.mjs` (SQLite or existing DB choice per docs/migrations — inspect migrations and docs first), API routes for trades/audit/broker settings/providers/test runs/agent settings, validation and safe defaults; extend `.env.example` placeholders only.
+2. Issue #3: Data Vault ingestion scripts for NSE bhavcopy with source/download date metadata.
+3. Issues #4/#5: read-only Upstox/Dhan connectors with fallback.
+4. Issue #6: real backtest replay on Data Vault.
+5. Issue #7/#8: final mobile density and server-enforced security.
