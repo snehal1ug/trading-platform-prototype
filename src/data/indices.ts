@@ -49,12 +49,38 @@ export const INDICES: MarketIndex[] = [
     previousClose: 13922.3,
     expiryWeekday: 2,
   },
+  {
+    id: "SENSEX",
+    name: "SENSEX",
+    shortName: "SENSEX",
+    exchange: "BSE",
+    lotSize: 20,
+    strikeStep: 100,
+    spot: 86750.4,
+    previousClose: 86420.15,
+    expiryWeekday: 5,
+  },
+  {
+    id: "BANKEX",
+    name: "BANKEX",
+    shortName: "BANKEX",
+    exchange: "BSE",
+    lotSize: 30,
+    strikeStep: 100,
+    spot: 63810.25,
+    previousClose: 64035.6,
+    expiryWeekday: 5,
+  },
 ];
 
 export function getIndexById(id: IndexId): MarketIndex {
   const found = INDICES.find((index) => index.id === id);
   if (!found) throw new Error(`Unknown index: ${id}`);
   return found;
+}
+
+export function indexChangePct(index: MarketIndex): number {
+  return index.previousClose ? ((index.spot - index.previousClose) / index.previousClose) * 100 : 0;
 }
 
 function startOfDay(date: Date): Date {
@@ -89,7 +115,8 @@ export function getExpiries(index: MarketIndex, count = 4, now = new Date()): Ex
     const date = new Date(first);
     date.setDate(first.getDate() + i * 7);
     const dte = Math.round((date.getTime() - today.getTime()) / 86_400_000);
-    const isLastOfMonth = date.getMonth() !== new Date(date.getFullYear(), date.getMonth(), date.getDate() + 7).getMonth();
+    const isLastOfMonth =
+      date.getMonth() !== new Date(date.getFullYear(), date.getMonth(), date.getDate() + 7).getMonth();
     result.push({
       date: toIsoDate(date),
       label: LABEL_FORMAT.format(date),

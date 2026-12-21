@@ -1,4 +1,5 @@
 import { Sidebar } from "./components/layout/Sidebar";
+import { TopBar } from "./components/layout/TopBar";
 import { ExpiryDayPage } from "./pages/ExpiryDayPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { useMarketStore } from "./store/useMarketStore";
@@ -23,19 +24,7 @@ export default function App() {
       ) : null}
 
       <div className="app-main">
-        <header className="mobile-bar">
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open navigation"
-            aria-expanded={sidebarOpen}
-          >
-            ☰
-          </button>
-          <span className="mobile-bar__title">Trading Platform</span>
-          <span className="mobile-bar__pill">Prototype</span>
-        </header>
+        <TopBar />
 
         <main className="page-content">
           {activePage === "expiry" ? (
