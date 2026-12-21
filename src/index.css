@@ -2007,3 +2007,144 @@ h1 {
     justify-content: center;
   }
 }
+
+/* ---------- F&O page ---------- */
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fecaca;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-danger:hover {
+  background: rgba(248, 113, 113, 0.2);
+}
+
+.fno-index-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fno-index-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 12.5px;
+}
+
+.fno-index-chip > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fno-index-chip__quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.fno-search {
+  flex: 2 1 220px;
+}
+
+.fno-symbol {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fno-symbol span {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: normal;
+}
+
+.fno-sector {
+  color: var(--muted);
+}
+
+.heat-cell {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 650;
+}
+
+.heatmap--fno {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+.heat-tile--compact {
+  min-height: 60px;
+  padding: 8px;
+}
+
+.heat-tile--compact .heat-tile__value {
+  font-size: 12px;
+}
+
+@media (max-width: 1080px) {
+  .heatmap--fno {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .fno-index-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .heatmap--fno {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .fno-index-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .heatmap--fno {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .heat-tile--compact .heat-tile__name {
+    font-size: 10px;
+  }
+}

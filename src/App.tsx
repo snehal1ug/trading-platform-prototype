@@ -2,6 +2,7 @@ import { Sidebar } from "./components/layout/Sidebar";
 import { TopBar } from "./components/layout/TopBar";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ExpiryDayPage } from "./pages/ExpiryDayPage";
+import { FnoPage } from "./pages/FnoPage";
 import { OIRadarPage } from "./pages/OIRadarPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { useMarketStore } from "./store/useMarketStore";
@@ -35,6 +36,8 @@ export default function App() {
             <DashboardPage />
           ) : activePage === "radar" ? (
             <OIRadarPage />
+          ) : activePage === "fno" ? (
+            <FnoPage />
           ) : (
             <PlaceholderPage page={activePage} onOpenExpiry={() => setPage("expiry")} />
           )}
