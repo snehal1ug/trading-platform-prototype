@@ -8,6 +8,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { DEFAULT_DB_PATH, migrate, openDatabase } from "./db.mjs";
+import { vaultStatus } from "./vault.mjs";
 import {
   AUDIT_CATEGORIES,
   ValidationError,
@@ -447,6 +448,13 @@ async function handleRequest(db, req, res, url) {
     db.prepare("DELETE FROM test_runs WHERE id = ?").run(id);
     logAudit(db, "testing", "Backtest run deleted", `#${id} ${existing.name} removed.`);
     sendJson(res, 200, { ok: true, id: String(id) });
+    return;
+  }
+
+  /* ---------- Data Vault status ---------- */
+
+  if (path === "/api/vault/status" && method === "GET") {
+    sendJson(res, 200, vaultStatus(db));
     return;
   }
 
