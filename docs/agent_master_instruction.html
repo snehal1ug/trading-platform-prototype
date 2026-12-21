@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trading Platform — One Master Instruction for Coding Agent</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1220;color:#e5e7eb}
+header{padding:28px 20px;background:linear-gradient(135deg,#111827,#1e3a5f)}
+h1{margin:0 0 8px;font-size:28px} .sub{color:#93c5fd}
+main{max-width:980px;margin:auto;padding:20px}
+.card{background:#111827;border:1px solid #1f2937;border-radius:16px;padding:20px;margin:16px 0}
+button{background:#2563eb;color:#fff;border:0;padding:14px 22px;border-radius:12px;font-size:16px;cursor:pointer;min-height:48px}
+button:active{transform:scale(.98)} .ok{color:#34d399;margin-left:12px}
+pre{white-space:pre-wrap;word-break:break-word;background:#030712;border:1px solid #1f2937;border-radius:12px;padding:18px;line-height:1.55;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.tile{background:#0f172a;border:1px solid #1f2937;border-radius:12px;padding:14px}
+.tile b{color:#93c5fd} a{color:#60a5fa}
+.badge{display:inline-block;background:#1d4ed8;padding:4px 10px;border-radius:999px;font-size:12px;margin:2px}
+.warn{border-color:#92400e;background:#451a03}
+</style></head><body>
+<header><h1>Trading Platform Prototype</h1>
+<div class="sub">ONE Master Instruction for Coding Agent — complete task in one run, not bit by bit</div>
+<p><span class="badge">Repo: snehal1ug/trading-platform-prototype</span><span class="badge">Paper Trading First</span><span class="badge">Live Orders Locked</span><span class="badge">Public Repo — No Secrets</span></p>
+</header><main>
+
+<div class="card"><h2>Demo Overview for Agent</h2>
+<div class="grid">
+<div class="tile"><b>Market</b><br>Indian F&amp;O ~218 stocks, NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX, Global Indices, Heatmap, Bulls vs Bears, News</div>
+<div class="tile"><b>Options</b><br>OI Radar Buyer/Seller, Buildup/Covering colours, Expiry Max Pain auto-correct, Straddle/Strangle Pressure, Greeks, Pivot, Risk:Reward</div>
+<div class="tile"><b>AI + Pine</b><br>Gemini, OpenRouter, DeepSeek + OpenAI-compatible fallback, Agent Control Room, Pine Library, paper auto-trading, hedging plan</div>
+<div class="tile"><b>Brokers</b><br>Zerodha, Kotak, Fyers, Upstox, mStock, Dhan, Groww. Read-only default, official OAuth only</div>
+<div class="tile"><b>Testing</b><br>5Y Backtest NIFTY/BANKNIFTY/Full F&amp;O, NSE Bhavcopy Data Vault 2021–2026, strategy leaderboard</div>
+<div class="tile"><b>Logs + Security</b><br>Full Trade Logs Plan A/B/If-Plan, Validation Center, Kill Switch, Audit Log, no keys stored</div>
+</div></div>
+
+<div class="card warn"><h2>How to use</h2>
+<p>1. Click Copy Master Instruction. 2. Paste full text to Coding Agent in ONE message. 3. Agent must complete ALL sections, then report commit links + laptop test steps. Do not split into bit-by-bit tasks.</p>
+<button onclick="copyText()">📋 Copy Master Instruction</button><span class="ok" id="msg"></span></div>
+
+<div class="card"><h2>Master Instruction (copy card)</h2>
+<pre id="instruction">ONE MASTER INSTRUCTION — COMPLETE THE FULL TASK IN ONE RUN. DO NOT DO BIT BY BIT, DO NOT STOP AFTER SCAFFOLD, DO NOT ASK FOR NEXT STEP BETWEEN SECTIONS. Complete every section below, test everything, commit, then give final report.
+
+REPO: https://github.com/snehal1ug/trading-platform-prototype (public, owner snehal1ug)
+First read: README.md, ISSUES.md, docs/FRONTEND_STRUCTURE.md, docs/COMPONENTS.md, migrations/, src/lib/optionsMath.ts. Issues #1-#8 are ALL in scope in this one run.
+
+GOAL: Standalone Indian F&amp;O trading platform. Paper trading first. LIVE ORDERS LOCKED until owner explicitly approves after paper + backtest validation. Show disclaimer: prototype, not financial advice.
+
+STACK: React + TypeScript + Vite, Tailwind, Zustand, React Query, Recharts/Lightweight Charts. Backend + database extending migrations/ (do not break existing tables). App must run: npm install &amp;&amp; npm run dev. Production build must pass: npm run build. No TypeScript errors, no console errors, no dead buttons, every screen has loading/empty/error states.
+LAYOUT: Touch responsive, fit-to-screen, auto portrait/landscape, mobile density fixed, touch targets &gt;=44px, no horizontal scroll, tables become cards on mobile, proper sidebar + mobile nav.
+
+BUILD ALL SCREENS COMPLETE:
+1. Dashboard: Heatmap, Bulls vs Bears count, Indian indices cards/list, Global indices heatmap, Money Flow / Follow the Money, Order Blocks.
+2. News: Global, India, Major Impact tabs, impact badge, source + time.
+3. F&amp;O: full Indian F&amp;O list (~218 stocks + indices), search, sort, filter, heatmap colours, lot size, expiry.
+4. Options OI Radar: Buyer view + Seller view, option chain, PCR, OI walls, Smart Strike, filters, buildup/covering with background colours: Long Buildup, Short Buildup, Long Covering, Short Covering.
+5. Expiry Day: full index dropdown (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX + F&amp;O stocks), Max Pain with auto-correcting movement tracking, momentum vs sideways expiry prediction, prediction/entry/SL alerts, Straddle/Strangle pressure mapping with breakevens, Greeks watcher (theta decay / IV increasing), time-decay seller view, Pivot chart card (P,R1-R3,S1-S3), Buyer/Seller Risk:Reward with win-rate needed.
+6. Broker Connect: Zerodha, Kotak, Fyers, Upstox, mStock, Dhan, Groww. Primary/backup selection (Upstox primary, Dhan backup recommended), fetch toggles: quotes, option chain, holdings, positions, orders. Read-only default ON.
+7. AI Agent Control Room: full chat control, agent can read/modify/build Pine Script, test/verify trade logic, continuous monitoring, market-structure logical view, hedging plan if view goes wrong, paper auto-trading only, explain before acting, never silent trades, kill switch.
+8. Pine Library / Functions: EMA 9/21+RSI+VWAP, Supertrend+ATR, ORB, RSI Divergence, Position Size Calculator. User add/edit Pine manually, syntax validation, version history.
+9. Provider Settings: Gemini, OpenRouter, DeepSeek major + full OpenAI-compatible provider/baseURL dropdown + custom provider. Multiple connections, auto-fetch/search/select latest models from /models endpoint, fallback chain on timeout/429/5xx to next model/provider.
+10. Paper Trading + Trade Logs (AI + Manual same format): Instrument, View/Setup, Long/Short, Timeframe, Entry, SL, Target 1/2/3, R:R, Trigger, Warning, Plan A, Plan B, If-Plan, Takeaway, Logical Entry, Tight SL, Trailing SL, Setup View, Logic, Status, PnL, Exit Reason. CSV export, dedupe AI logs, confirm before delete.
+11. Testing Build: 5-year backtest for NIFTY, BANKNIFTY, Full F&amp;O separately, all strategies, leaderboard, equity curve, per-strategy results: trades, win rate, net return, CAGR, max drawdown, profit factor, Sharpe, test return, verdict, parameters, data source, costs/slippage. Walk-forward/out-of-sample split before calling setup proven.
+12. Data Vault: NSE bhavcopy EOD cash+F&amp;O 2021-2026 loader, corporate actions, lot history, expiry calendar, source + download date stored per file.
+13. Validation &amp; Security Center: run-all-tests, input validation (SL correct side, qty&gt;0, risk limits), kill switch, session lock, audit log, simulated/live labels check.
+
+OPTIONS MATH: Extend src/lib/optionsMath.ts, unit test it: Max Pain, PCR, pivots, risk:reward, Greeks (delta,gamma,theta,vega,IV), straddle/strangle breakevens/pressure, buildup classification from price+OI change. Show formula inputs on screen, no black-box numbers.
+
+DATA HONESTY: Until live feed connected ALL data simulated/seeded, label every screen "Simulated data". Backtest model-simulated until real Data Vault loaded, label clearly. Never claim live/real-time/proven/profitable without source proof. Live connectors: Upstox primary read-only, Dhan backup, official docs only, do not invent endpoints/auth.
+
+SECURITY NON-NEGOTIABLE: Public repo. NEVER commit API keys, broker secret, password, PIN, TOTP, tokens, .env. Keys in UI only, never stored in DB, never logged, masked. Broker login official OAuth/redirect only, never ask password/PIN/TOTP in our UI, no barcode login unless broker officially supports. .env.example empty placeholders only, secret scanning on. Check git diff for secrets before every commit.
+
+FINISHING RULES: Update README roadmap + laptop test steps. Close issues #1-#8 only if acceptance met, otherwise comment exact remaining gap. Commit in logical commits with issue numbers, push to main (or PR if branch protection). Final report must contain: commit links, what was built per screen, how owner tests on laptop step-by-step, simulated vs live status, known limitations, security checklist result.
+STOP AND ASK OWNER ONLY FOR: live trading enable, storing any credential, paid API, destructive DB change, unclear broker auth. For everything else, decide sensibly and complete in this one run.</pre></div>
+
+<div class="card"><h2>Acceptance Checklist</h2>
+<pre>☐ npm install &amp;&amp; npm run dev works on laptop
+☐ npm run build passes, no TS/console errors
+☐ All 13 sections built, no dead buttons
+☐ Mobile + desktop, portrait + landscape checked
+☐ Simulated data labelled everywhere, live locked
+☐ No secrets in git diff, keys never stored
+☐ Trade log, agent paper trade, backtest, alerts tested
+☐ README updated, issues updated, final report with commit links</pre></div>
+
+</main>
+<script>
+function copyText(){
+  const t=document.getElementById('instruction').innerText;
+  navigator.clipboard.writeText(t).then(()=>{document.getElementById('msg').innerText='Copied ✓ Paste to Coding Agent in one message';});
+}
+</script></body></html>
