@@ -8,6 +8,7 @@ import { ExpiryDayPage } from "./pages/ExpiryDayPage";
 import { FnoPage } from "./pages/FnoPage";
 import { NewsPage } from "./pages/NewsPage";
 import { PaperTradingPage } from "./pages/PaperTradingPage";
+import { ValidationPage } from "./pages/ValidationPage";
 import { OIRadarPage } from "./pages/OIRadarPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { useMarketStore } from "./store/useMarketStore";
@@ -53,6 +54,8 @@ export default function App() {
             <PaperTradingPage />
           ) : activePage === "testing" ? (
             <BacktestPage />
+          ) : activePage === "validation" ? (
+            <ValidationPage />
           ) : (
             <PlaceholderPage page={activePage} onOpenExpiry={() => setPage("expiry")} />
           )}

@@ -12,7 +12,8 @@
     "server": "node server/index.mjs",
     "db:migrate": "node server/migrate.mjs",
     "secret-scan": "node scripts/secret-scan.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "validate": "node scripts/secret-scan.mjs && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "react": "^19.0.0",
