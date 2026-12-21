@@ -6,6 +6,7 @@ import { BrokerPage } from "./pages/BrokerPage";
 import { ExpiryDayPage } from "./pages/ExpiryDayPage";
 import { FnoPage } from "./pages/FnoPage";
 import { NewsPage } from "./pages/NewsPage";
+import { PaperTradingPage } from "./pages/PaperTradingPage";
 import { OIRadarPage } from "./pages/OIRadarPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { useMarketStore } from "./store/useMarketStore";
@@ -47,6 +48,8 @@ export default function App() {
             <BrokerPage />
           ) : activePage === "agent" ? (
             <AgentPage />
+          ) : activePage === "trading" ? (
+            <PaperTradingPage />
           ) : (
             <PlaceholderPage page={activePage} onOpenExpiry={() => setPage("expiry")} />
           )}

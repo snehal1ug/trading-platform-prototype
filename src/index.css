@@ -2644,3 +2644,81 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Paper trading ---------- */
+
+.stat-grid--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.form-success {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #6ee7b7;
+}
+
+.validation-list {
+  margin-top: 12px;
+  list-style: none;
+  padding-left: 0;
+}
+
+.validation-list li::before {
+  content: "• ";
+  font-weight: 800;
+}
+
+.validation-list li.ok::before {
+  content: "✓ ";
+  color: var(--up);
+}
+
+.validation-list li.bad::before {
+  content: "✕ ";
+  color: var(--down);
+}
+
+.validation-list li.ok {
+  color: #a7f3d0;
+}
+
+.validation-list li.bad {
+  color: #fca5a5;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-sm {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+}
+
+.inline-input {
+  width: 78px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: #0a1324;
+  color: var(--text);
+  font-size: 12px;
+}
+
+@media (max-width: 1080px) {
+  .stat-grid--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .stat-grid--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
