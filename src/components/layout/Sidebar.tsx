@@ -1,62 +1,147 @@
-const NAV: { path: string; label: string }[] = [
-  { path: "/", label: "Dashboard" },
-  { path: "/oi-radar", label: "OI Radar" },
-  { path: "/expiry-day", label: "Expiry Day" },
-  { path: "/straddle-strangle", label: "Straddle / Strangle" },
-  { path: "/greeks", label: "Greeks" },
-  { path: "/pivot-chart", label: "Pivot Chart" },
-  { path: "/risk-reward", label: "Risk : Reward" },
-  { path: "/heatmap", label: "Heatmap" },
-  { path: "/bulls-bears", label: "Bulls vs Bears" },
-  { path: "/indices", label: "Indices" },
-  { path: "/news", label: "News" },
-  { path: "/ai-agent", label: "AI Agent" },
-  { path: "/pine-scripts", label: "Pine Scripts" },
-  { path: "/paper-trading", label: "Paper Trading" },
-  { path: "/trade-logs", label: "Trade Logs" },
-  { path: "/backtest", label: "Backtest" },
-  { path: "/broker-connect", label: "Broker Connect" },
-  { path: "/settings", label: "Settings" },
-];
+import { NAV_SECTIONS, type PageId } from "../../data/navigation";
 
-export default function Sidebar({
-  activeRoute,
-  onSelect,
-}: {
-  activeRoute: string;
-  onSelect: (route: string) => void;
-}) {
+interface SidebarProps {
+  activePage: PageId;
+  open: boolean;
+  onNavigate: (page: PageId) => void;
+  onClose: () => void;
+}
+
+function NavIcon({ name }: { name: string }) {
+  const common = {
+    width: 18,
+    height: 18,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  switch (name) {
+    case "bolt":
+      return (
+        <svg {...common}>
+          <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" />
+        </svg>
+      );
+    case "grid":
+      return (
+        <svg {...common}>
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      );
+    case "radar":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <path d="M12 12 18 6" />
+          <circle cx="12" cy="12" r="1" fill="currentColor" />
+        </svg>
+      );
+    case "table":
+      return (
+        <svg {...common}>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M3 10h18M9 4v16" />
+        </svg>
+      );
+    case "news":
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="16" height="16" rx="2" />
+          <path d="M8 9h8M8 13h8M8 17h5" />
+        </svg>
+      );
+    case "plug":
+      return (
+        <svg {...common}>
+          <path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0V8ZM12 17v4" />
+        </svg>
+      );
+    case "bot":
+      return (
+        <svg {...common}>
+          <rect x="5" y="8" width="14" height="11" rx="2" />
+          <path d="M12 4v4M9 13h.01M15 13h.01" />
+        </svg>
+      );
+    case "book":
+      return (
+        <svg {...common}>
+          <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z" />
+          <path d="M8 20a3 3 0 0 1-3-3" />
+        </svg>
+      );
+    case "flask":
+      return (
+        <svg {...common}>
+          <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3" />
+        </svg>
+      );
+    case "shield":
+      return (
+        <svg {...common}>
+          <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
+export function Sidebar({ activePage, open, onNavigate, onClose }: SidebarProps) {
   return (
-    <aside className="w-64 flex-shrink-0 border-r border-slate-800 bg-slate-900 p-4">
-      <div className="mb-6 flex items-center gap-2">
-        <div className="w-8 h-8 rounded bg-violet-500 flex items-center justify-center text-violet-900 font-bold text-xs">
-          T
+    <aside className={`sidebar${open ? " sidebar--open" : ""}`} aria-label="Primary navigation">
+      <div className="sidebar__brand">
+        <div className="sidebar__logo" aria-hidden="true">
+          TP
         </div>
-        <span className="font-semibold text-slate-200 tracking-tight">Trading</span>
+        <div>
+          <div className="sidebar__title">Trading Platform</div>
+          <div className="sidebar__subtitle">F&amp;O prototype</div>
+        </div>
+        <button type="button" className="icon-button sidebar__close" onClick={onClose} aria-label="Close navigation">
+          ✕
+        </button>
       </div>
-      <nav className="space-y-1">
-        {NAV.map((item) => {
-          const active = activeRoute === item.path ||
-            (item.path !== "/" && activeRoute.startsWith(item.path));
-          return (
-            <button
-              key={item.path}
-              onClick={() => onSelect(item.path)}
-              className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition ${
-                active
-                  ? "bg-violet-500/20 text-violet-300 border border-violet-500/30"
-                  : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
+
+      <nav className="sidebar__nav">
+        {NAV_SECTIONS.map((section) => (
+          <div key={section.title} className="sidebar__section">
+            <div className="sidebar__section-title">{section.title}</div>
+            {section.items.map((item) => {
+              const active = item.id === activePage;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`nav-item${active ? " nav-item--active" : ""}`}
+                  onClick={() => onNavigate(item.id)}
+                  aria-current={active ? "page" : undefined}
+                  title={item.hint}
+                >
+                  <span className="nav-item__icon">
+                    <NavIcon name={item.icon} />
+                  </span>
+                  <span className="nav-item__label">{item.label}</span>
+                  {active ? <span className="nav-item__dot" aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
-      <div className="mt-8 pt-4 border-t border-slate-800">
-        <div className="p-3 rounded-xl border border-slate-800 bg-slate-800/40 text-xs text-slate-400 leading-relaxed">
-          Broker: <span className="text-slate-300">Zerodha</span><br />
-          Mode: <span className="text-emerald-400 font-mono">Paper / Read-only</span>
+
+      <div className="sidebar__footer">
+        <div className="sidebar__note">
+          <strong>Paper trading only</strong>
+          <span>Simulated quotes until the live broker feed is connected. Not financial advice.</span>
         </div>
       </div>
     </aside>
