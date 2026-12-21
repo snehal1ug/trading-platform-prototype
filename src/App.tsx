@@ -1,6 +1,7 @@
 import { Sidebar } from "./components/layout/Sidebar";
 import { TopBar } from "./components/layout/TopBar";
 import { DashboardPage } from "./pages/DashboardPage";
+import { BrokerPage } from "./pages/BrokerPage";
 import { ExpiryDayPage } from "./pages/ExpiryDayPage";
 import { FnoPage } from "./pages/FnoPage";
 import { NewsPage } from "./pages/NewsPage";
@@ -41,6 +42,8 @@ export default function App() {
             <FnoPage />
           ) : activePage === "news" ? (
             <NewsPage />
+          ) : activePage === "broker" ? (
+            <BrokerPage />
           ) : (
             <PlaceholderPage page={activePage} onOpenExpiry={() => setPage("expiry")} />
           )}
