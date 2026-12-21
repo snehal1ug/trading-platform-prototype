@@ -7,13 +7,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run && node --test server/db.check.mjs",
     "test:watch": "vitest",
     "server": "node server/index.mjs",
     "db:migrate": "node server/migrate.mjs",
     "secret-scan": "node scripts/secret-scan.mjs",
     "preview": "vite preview",
-    "validate": "node scripts/secret-scan.mjs && npm run typecheck && npm test && npm run build"
+    "validate": "node scripts/secret-scan.mjs && npm run typecheck && npm test && npm run build",
+    "test:server": "node --test server/db.check.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",
