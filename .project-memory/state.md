@@ -1,54 +1,43 @@
 # Project State — trading-platform-prototype
 
-> Last updated: 2026-12-22 (verified against disk and `git log`)
+> Last updated: 2026-12-22 (verified against disk, tests and `git log`)
 
 ## Goal
-Indian F&O Trading Platform Prototype: Options OI Radar, Expiry Day Max Pain, Straddle/Strangle Pressure Mapping, AI Agent integration, Pine Script library, Paper Trading, 5-year backtest testing.
+Indian F&O Trading Platform Prototype: Options OI Radar, Expiry Day Max Pain, Straddle/Strangle Pressure Mapping, AI Agent Control Room, Pine Script library, Paper Trading & Trade Logs, 5-year backtest, Data Vault, Broker Connect, Validation & Security. Paper trading only; live orders locked until owner explicit approval.
 
 ## Active Context
 - Repo root: `/Users/snehalpatel/Downloads/trading-platform`, branch `main` tracks `origin/main` (`https://github.com/snehal1ug/trading-platform-prototype.git`).
-- Latest pushed commit: `e5d7819` (expiry enhancements). All frontend screens are built and routed in `src/App.tsx`.
-- `npm run validate` = secret scan → typecheck → Vitest (18 tests) → production build; all passing.
-- GitHub secret scanning + push protection enabled on repo; `.github/workflows/ci.yml` runs validation on push/PR.
+- Latest feature commit: `4e463b1` (security wiring); preceding: `346ff94` (UI: Order Blocks, Smart Strike, full chain, all-instrument dropdown, mobile nav), `3751a27` (backtest UI), `fc7f1cf` (paper trading), `ac16daf` (agent/pine), `fbdd9e8` (server AI proxy + real backtest + migration 0010), `4483bae` (connectors).
+- `npm run validate` passes: secret scan 0 findings, `tsc --noEmit` clean, Vitest 74 tests, node:test 6 tests, production build OK.
+- Headless Chrome smoke test: all 10 nav screens render with zero console errors/exceptions; mobile 390×844 has 0 horizontal overflow; Validation "Run all tests" 13/13 passed.
+- GitHub secret scanning + push protection enabled; CI workflow runs validation on push/PR.
 
 ## Progress (verified)
-- [x] Frontend shell: Sidebar, TopBar, IndexDropdown, Zustand stores (`useMarketStore`, `useTradingStore`), plain CSS dark theme in `src/index.css`.
-- [x] Expiry Day desk: Max Pain gauge, momentum vs sideways prediction, entry/stop alerts, Straddle/Strangle, Greeks watcher (decay/increasing), time-decay seller view, Pivot chart, Risk:Reward, responsive option chain snapshot via `DataTable`. Every calculation shows formula inputs (`FormulaNote`).
-- [x] Dashboard: Indian/global index cards, sector/global heatmaps, Bulls vs Bears, top movers, money flow.
-- [x] Options OI Radar: buyer/seller views, buildup/covering colours, filters, PCR, OI walls.
-- [x] F&O Stocks: 218-stock universe + 6 indices, search, sector filter, sorting, heatmap view, mobile cards.
-- [x] News & Impact: Global / India / Major Impact tabs with impact badges.
-- [x] Broker Connect: 7 brokers, OAuth-only simulated connect, primary/backup, fetch toggles, read-only lock, memory-only masked key.
-- [x] AI Agent: control room (kill switch/session lock), provider settings (Gemini/OpenRouter/DeepSeek/OpenAI-compatible/custom presets, simulated `/models`, fallback chain), Pine library with copy.
-- [x] Paper Trading: order pad with SL-side/qty/risk-% validation, R:R preview, close/delete confirmation, persistent trade logs, realised P&L.
-- [x] Testing Build: deterministic model-simulated 5-year backtest engine + tests, NIFTY/BANKNIFTY/Full F&O, equity curve (Recharts), strategy leaderboard, saved runs. Explicitly labelled model-simulated until Data Vault loaded.
-- [x] Validation & Security Center: in-browser run-all-tests suite (12 checks), kill switch, session lock, searchable audit log; `scripts/secret-scan.mjs`; CI workflow.
-- [x] Simulated data fixtures: `fnoStocks.ts` (218 symbols), `market.ts`, `optionChain.ts`, `indices.ts`; `lib/optionsMath.ts`, `lib/buildup.ts`, `lib/backtest.ts` with unit tests.
-- [ ] Issue #2: Backend + database (`server/index.mjs`, `server/migrate.mjs` referenced in package.json but NOT yet written).
-- [ ] Issue #3: NSE bhavcopy Data Vault 2021–2026 (cash + F&O, corporate actions, lot sizes, expiry calendar, source + download date per file).
-- [ ] Issues #4/#5: Upstox primary read-only + Dhan backup live connectors.
-- [ ] Issue #6: Real 5-year backtest on Data Vault (replace model simulation).
-- [ ] Issue #7: Mobile density polish beyond current responsive tables/cards.
-- [ ] Issue #8: Remaining security hardening tied to backend (session lock enforcement, server-side audit log, live-order lock server-side).
+- [x] Issue #1: Standalone React frontend rebuild — all 13 sections built: Expiry Day, Dashboard (incl. Order Blocks), Options OI Radar (incl. Smart Strike + full option chain), F&O Stocks, News & Impact, Broker Connect, AI Agent Control Room, Pine Library, Provider Settings, Paper Trading & Trade Logs, Testing Build, Data Vault UI, Validation & Security Center.
+- [x] Issue #2: Backend + database — `server/index.mjs`, `server/db.mjs`, `server/migrate.mjs`, `server/validation.mjs`, migrations 0001–0010, extended trade logs.
+- [x] Issue #3: Data Vault — `migrations/0009`, `server/vault.mjs`, `scripts/vault-ingest.mjs`, `GET /api/vault/status`; real NSE bhavcopy fetch verified (2021 + 2025 formats).
+- [x] Issue #4/#5: Read-only Upstox primary + Dhan backup connectors (`server/connectors.mjs`), session-only token headers, fallback on timeout/429/5xx/401/403, Broker Connect live read-only panel.
+- [x] Issue #6: Real 5-year backtest — `server/backtest.mjs`, `POST /api/backtest/run`, Data Vault replay for NIFTY/BANKNIFTY/Full F&O, 5 strategies, costs/slippage, 70/30 walk-forward split, honest empty-vault response; BacktestPage wired with vault status and simulated fallback clearly separated.
+- [x] Issue #7: Mobile layout density — bottom mobile nav, table→cards, ≥44px touch targets (toggle labels 52px), no horizontal scroll at 390×844.
+- [x] Issue #8: Security — secret scanner (`scripts/secret-scan.mjs`), CI, server kill switch (blocks paper trades + AI chat 423), session lock (mutations 423), server audit log, live-order lock, validation suite 13/13, provenance/disclaimer checks, global footer disclaimer.
+- [x] AI Agent/Providers/Pine — full control room, explain-before-act approvals, hedging, logic verification, monitoring, real `/models` discovery + fallback chain via `server/ai.mjs`, versioned Pine Library with v5 structural validation.
+- [x] Paper Trading — all required fields, CSV export, AI dedupe, confirm-before-delete, risk/SL validation, close with exit reason.
+- [x] README updated with roadmap, laptop test steps, endpoints, limitations; `.gitignore` fixed `/data/` so `src/data` is not ignored for new files.
 
 ## Decisions
 | # | Decision | Date |
 |---|---|---|
-| 1 | Standalone React + TS + Vite frontend with plain CSS (no Tailwind wiring), Zustand state navigation | 2026-12-22 |
-| 2 | Backend + database (agents, trade logs, broker settings, test runs) using existing migrations | 2026-12-22 |
-| 3 | NSE bhavcopy Data Vault 2021-2026 | 2026-12-22 |
-| 4 | Upstox live data connector (read-only) / Dhan backup connector | 2026-12-22 |
-| 5 | Real 5-year backtest NIFTY/BANKNIFTY/Full F&O | 2026-12-22 |
-| 6 | Mobile layout density fix | 2026-12-22 |
-| 7 | Security: secret scanning, kill switch, audit log | 2026-12-22 |
-| 8 | Backtest numbers must stay labelled model-simulated until real bhavcopy replay exists | 2026-12-22 |
+| 1 | Standalone React + TS + Vite frontend with plain CSS, Zustand state navigation | 2026-12-22 |
+| 2 | Dependency-free Node HTTP API + built-in `node:sqlite`; sqlite tests via `node --test` (`*.check.mjs`) | 2026-12-22 |
+| 3 | NSE bhavcopy Data Vault with per-file provenance; failed fetches recorded, nothing fabricated | 2026-12-22 |
+| 4 | Upstox primary + Dhan backup read-only clients; tokens session-only via headers, never stored/logged | 2026-12-22 |
+| 5 | Real backtest proven only when OOS trades ≥10, OOS net return >0, OOS Sharpe ≥0.5, profit factor ≥1.2 | 2026-12-22 |
+| 6 | Mobile bottom nav + table→card layout; no horizontal overflow | 2026-12-22 |
+| 7 | API keys UI-memory only via `X-Provider-Key`; secret scan local + CI; live orders locked server-side | 2026-12-22 |
+| 8 | All simulated data labelled; model-simulated backtest kept separate from real vault replay | 2026-12-22 |
 
 ## Blockers
 - None. (GitHub PATCH for non-provider secret scanning / validity checks returned unchanged status — org/repo plan restriction; basic secret scanning + push protection are enabled.)
 
 ## Next
-1. Issue #2: implement `server/migrate.mjs` and `server/index.mjs` (SQLite or existing DB choice per docs/migrations — inspect migrations and docs first), API routes for trades/audit/broker settings/providers/test runs/agent settings, validation and safe defaults; extend `.env.example` placeholders only.
-2. Issue #3: Data Vault ingestion scripts for NSE bhavcopy with source/download date metadata.
-3. Issues #4/#5: read-only Upstox/Dhan connectors with fallback.
-4. Issue #6: real backtest replay on Data Vault.
-5. Issue #7/#8: final mobile density and server-enforced security.
+- Optional owner-approved follow-ups: run full Data Vault backfill (`npm run vault:ingest -- --kind all --from 2021-01-01 --to 2026-12-31 --limit 50`) for real 5-year backtests; add code splitting for the ~900 kB bundle; implement live order placement only after explicit owner approval and paper + backtest validation.

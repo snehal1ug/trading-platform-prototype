@@ -9,7 +9,7 @@ build/
 *secret*
 *token*
 !scripts/secret-scan.mjs
-data/
+/data/
 *.db
 *.db-wal
 *.db-shm
