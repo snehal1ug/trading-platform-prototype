@@ -1,6 +1,5 @@
 import { formatINR } from "../../lib/format";
 import { decayCurve } from "../../lib/optionsMath";
-import { DataBadge } from "../system/DataBadge";
 import { FormulaNote } from "../system/FormulaNote";
 
 interface TimeDecaySellerCardProps {
@@ -26,7 +25,6 @@ export function TimeDecaySellerCard({ startPremium, daysToExpiry, atmStrike, spo
             square-root-of-time decay.
           </p>
         </div>
-        <DataBadge />
       </div>
 
       <div className="decay-list">

@@ -1,7 +1,6 @@
 import { formatCompact, formatINR, formatSignedPct } from "../../lib/format";
 import { painAt } from "../../lib/optionsMath";
 import type { OptionChain } from "../../types/options";
-import { DataBadge } from "../system/DataBadge";
 
 interface MaxPainGaugeProps {
   chain: OptionChain;
@@ -22,7 +21,6 @@ export function MaxPainGauge({ chain, spot, maxPainStrike, pcrValue }: MaxPainGa
       <section className="card card--wide">
         <div className="card__header">
           <h2>Max Pain</h2>
-          <DataBadge />
         </div>
         <div className="empty-state">No option chain rows available for this expiry.</div>
       </section>
@@ -53,7 +51,6 @@ export function MaxPainGauge({ chain, spot, maxPainStrike, pcrValue }: MaxPainGa
           <h2>Max Pain</h2>
           <p className="card__subtitle">Strike with the lowest total option-writer payout at expiry.</p>
         </div>
-        <DataBadge />
       </div>
 
       <div className="maxpain__top">

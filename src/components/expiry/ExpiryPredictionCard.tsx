@@ -1,6 +1,5 @@
 import { formatINR } from "../../lib/format";
 import { predictExpiryBias } from "../../lib/optionsMath";
-import { DataBadge } from "../system/DataBadge";
 import { FormulaNote } from "../system/FormulaNote";
 
 interface ExpiryPredictionCardProps {
@@ -48,7 +47,6 @@ export function ExpiryPredictionCard({
           <h2>Momentum vs Sideways Prediction</h2>
           <p className="card__subtitle">Bias score from max-pain gap, PCR regime, intraday momentum and range width.</p>
         </div>
-        <DataBadge />
       </div>
 
       <div className="prediction-head">

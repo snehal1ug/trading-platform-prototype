@@ -1,7 +1,6 @@
 import { formatINR } from "../../lib/format";
 import { blackScholes, type Greeks } from "../../lib/optionsMath";
 import type { OptionChain, OptionChainRow } from "../../types/options";
-import { DataBadge } from "../system/DataBadge";
 import { DataTable, type DataColumn } from "../system/DataTable";
 import { FormulaNote } from "../system/FormulaNote";
 
@@ -32,7 +31,6 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
       <section className="card">
         <div className="card__header">
           <h2>Greeks Watcher</h2>
-          <DataBadge />
         </div>
         <div className="empty-state">No strikes available to compute Greeks.</div>
       </section>
@@ -119,7 +117,6 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
             {dte === 1 ? "" : "s"} to expiry. Decay / increasing is read from each leg&apos;s premium change.
           </p>
         </div>
-        <DataBadge />
       </div>
 
       <div className="rr-stats greeks-stats">

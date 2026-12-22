@@ -1,6 +1,5 @@
 import { formatINR } from "../../lib/format";
 import { expiryAlerts } from "../../lib/optionsMath";
-import { DataBadge } from "../system/DataBadge";
 import { FormulaNote } from "../system/FormulaNote";
 
 interface ExpiryAlertsCardProps {
@@ -27,7 +26,6 @@ export function ExpiryAlertsCard({ spot, maxPainStrike, straddlePremium, support
           <h2>Entry &amp; Stop-Loss Alerts</h2>
           <p className="card__subtitle">Levels derived from the expected-move band, S1/R1 and max pain.</p>
         </div>
-        <DataBadge />
       </div>
 
       <ul className="alert-list">

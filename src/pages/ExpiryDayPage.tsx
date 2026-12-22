@@ -7,7 +7,6 @@ import { PivotChart } from "../components/expiry/PivotChart";
 import { RiskRewardCard } from "../components/expiry/RiskRewardCard";
 import { StraddleStrangleCard } from "../components/expiry/StraddleStrangleCard";
 import { TimeDecaySellerCard } from "../components/expiry/TimeDecaySellerCard";
-import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
 import { getExpiries, getIndexById } from "../data/indices";
 import { generateOptionChain } from "../data/optionChain";
@@ -169,14 +168,7 @@ export function ExpiryDayPage() {
         <div>
           <div className="eyebrow">Expiry Day · Issue #1</div>
           <h1>Expiry Day Desk</h1>
-          <p className="page-subtitle">
-            Max pain, momentum vs sideways prediction, entry/stop alerts, straddle/strangle pressure, Greeks watcher,
-            time-decay seller view, pivot ladder and risk:reward for {index.name}. Quotes are simulated until the live
-            broker feed is connected.
-          </p>
-        </div>
-        <div className="page-header__right">
-          <DataBadge />
+          <p className="page-subtitle">Max pain, momentum, Greeks, and option chain analytics.</p>
         </div>
       </header>
 
@@ -204,14 +196,6 @@ export function ExpiryDayPage() {
             );
           })}
         </div>
-
-        {derived ? (
-          <div className="spot-chip" aria-live="polite">
-            <span className="spot-chip__label">{index.shortName} spot</span>
-            <span className="spot-chip__value">{formatINR(derived.spot)}</span>
-            <span className={derived.changePct >= 0 ? "text-up" : "text-down"}>{formatSignedPct(derived.changePct)}</span>
-          </div>
-        ) : null}
       </div>
 
       {status === "loading" ? (
@@ -230,7 +214,6 @@ export function ExpiryDayPage() {
         <section className="card">
           <div className="card__header">
             <h2>Could not load the expiry desk</h2>
-            <DataBadge />
           </div>
           <div className="empty-state">
             <p>{errorMessage ?? "Something went wrong while building the simulated chain."}</p>
@@ -295,7 +278,6 @@ export function ExpiryDayPage() {
                   total put OI {formatCompact(derived.totalPutOI)}.
                 </p>
               </div>
-              <DataBadge />
             </div>
             <DataTable
               columns={chainColumns}

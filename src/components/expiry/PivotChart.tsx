@@ -10,7 +10,6 @@ import {
 } from "recharts";
 import { formatINR } from "../../lib/format";
 import type { PivotLevels } from "../../types/options";
-import { DataBadge } from "../system/DataBadge";
 
 interface PivotChartProps {
   spot: number;
@@ -64,7 +63,6 @@ export function PivotChart({ spot, levels }: PivotChartProps) {
           <h2>Pivot Ladder</h2>
           <p className="card__subtitle">Classic floor-trader pivots from the simulated session high, low and close.</p>
         </div>
-        <DataBadge />
       </div>
 
       <div className="pivot-layout">

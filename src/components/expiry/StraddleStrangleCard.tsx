@@ -1,6 +1,5 @@
 import { formatINR } from "../../lib/format";
 import type { OptionChain } from "../../types/options";
-import { DataBadge } from "../system/DataBadge";
 
 interface StraddleStrangleCardProps {
   chain: OptionChain;
@@ -13,7 +12,6 @@ export function StraddleStrangleCard({ chain, spot }: StraddleStrangleCardProps)
       <section className="card">
         <div className="card__header">
           <h2>Straddle / Strangle</h2>
-          <DataBadge />
         </div>
         <div className="empty-state">No strikes available to price straddle and strangle.</div>
       </section>
@@ -45,7 +43,6 @@ export function StraddleStrangleCard({ chain, spot }: StraddleStrangleCardProps)
           <h2>Straddle / Strangle</h2>
           <p className="card__subtitle">Premium pressure and breakevens for the nearest strikes.</p>
         </div>
-        <DataBadge />
       </div>
 
       <div className="pressure-grid">

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { formatINR } from "../../lib/format";
 import { riskReward } from "../../lib/optionsMath";
-import { DataBadge } from "../system/DataBadge";
 
 interface RiskRewardCardProps {
   spot: number;
@@ -38,7 +37,6 @@ export function RiskRewardCard({ spot }: RiskRewardCardProps) {
           <h2>Risk : Reward</h2>
           <p className="card__subtitle">Buyer/seller planner for a single simulated strike setup.</p>
         </div>
-        <DataBadge />
       </div>
 
       <div className="rr-inputs">

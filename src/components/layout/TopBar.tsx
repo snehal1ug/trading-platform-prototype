@@ -89,9 +89,6 @@ export function TopBar() {
       </div>
       <div className="topbar__row topbar__row--index">
         <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} />
-        <div className="topbar__hint">
-          {meta.description}
-        </div>
       </div>
       <span className="sr-only" aria-live="polite">
         {NAV_SECTIONS.length} navigation sections available.
