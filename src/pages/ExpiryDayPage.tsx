@@ -273,15 +273,13 @@ export function ExpiryDayPage() {
             <RiskRewardCard spot={derived.spot} />
           </div>
 
-          <div className="grid-2 grid-2--stretch">
-            <GreeksWatcher chain={chain} spot={derived.spot} daysToExpiry={effectiveExpiry?.dte ?? 0} />
-            <TimeDecaySellerCard
-              startPremium={derived.straddlePremium}
-              daysToExpiry={effectiveExpiry?.dte ?? 0}
-              atmStrike={derived.atm.strike}
-              spot={derived.spot}
-            />
-          </div>
+          <GreeksWatcher chain={chain} spot={derived.spot} daysToExpiry={effectiveExpiry?.dte ?? 0} />
+          <TimeDecaySellerCard
+            startPremium={derived.straddlePremium}
+            daysToExpiry={effectiveExpiry?.dte ?? 0}
+            atmStrike={derived.atm.strike}
+            spot={derived.spot}
+          />
 
           <PivotChart spot={derived.spot} levels={derived.pivotLevels} />
 

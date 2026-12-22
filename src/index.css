@@ -1306,10 +1306,27 @@ h1 {
 
 /* ---------- Table ---------- */
 
+.table-scroll {
+  min-width: 0;
+}
+
+.table-scroll__hint {
+  margin-top: 4px;
+  text-align: right;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
 .table-wrap {
   overflow-x: auto;
   border-radius: 12px;
   border: 1px solid var(--card-border);
+}
+
+.table-wrap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .data-table {
@@ -3046,10 +3063,21 @@ code {
   margin-bottom: 8px;
 }
 
-.greeks-stats .stat-label {
+.greeks-stats .stat-label,
+.risk-stats .stat-label {
   display: flex;
   align-items: flex-end;
   min-height: 2rem;
+}
+
+.greeks-stats .stat-label {
+  white-space: nowrap;
+}
+
+.card--greeks .data-table th,
+.card--greeks .data-table td {
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 .prediction-stats {
@@ -3141,6 +3169,25 @@ code {
   color: #fcd34d;
 }
 
+.decay-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.decay-layout .decay-list {
+  margin-bottom: 0;
+}
+
+.decay-layout .decay-summary {
+  margin-bottom: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.025);
+}
+
 .decay-list {
   display: flex;
   flex-direction: column;
@@ -3194,6 +3241,16 @@ code {
 @media (max-width: 900px) {
   .greeks-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .decay-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .table-scroll__hint {
+    display: none;
   }
 }
 

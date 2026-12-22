@@ -27,7 +27,7 @@ function decayStatus(changePct: number): { label: string; className: string } {
 export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps) {
   if (!chain.length) {
     return (
-      <section className="card">
+      <section className="card card--greeks">
         <div className="card__header">
           <h2>Greeks Watcher</h2>
         </div>
@@ -107,7 +107,7 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
   ];
 
   return (
-    <section className="card">
+    <section className="card card--greeks">
       <div className="card__header">
         <div>
           <h2>Greeks Watcher</h2>
@@ -116,22 +116,30 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
 
       <div className="rr-stats greeks-stats">
         <div>
-          <div className="stat-label">Straddle Δ</div>
+          <div className="stat-label" title="ATM straddle delta (CE Δ + PE Δ)">
+            Δ
+          </div>
           <div className="stat-value stat-value--sm">{atmStraddleDelta.toFixed(2)}</div>
           <div className="stat-hint">CE Δ + PE Δ</div>
         </div>
         <div>
-          <div className="stat-label">Straddle Γ</div>
+          <div className="stat-label" title="ATM straddle gamma">
+            Γ
+          </div>
           <div className="stat-value stat-value--sm">{atmStraddleGamma.toFixed(4)}</div>
           <div className="stat-hint">Acceleration per ₹1</div>
         </div>
         <div>
-          <div className="stat-label">Straddle Θ</div>
+          <div className="stat-label" title="ATM straddle theta per day">
+            Θ / day
+          </div>
           <div className="stat-value stat-value--sm text-down">{atmStraddleTheta.toFixed(2)}</div>
-          <div className="stat-hint">Per day · seller decay</div>
+          <div className="stat-hint">Option buyer decay</div>
         </div>
         <div>
-          <div className="stat-label">Straddle Vega</div>
+          <div className="stat-label" title="ATM straddle vega">
+            Vega
+          </div>
           <div className="stat-value stat-value--sm">{atmStraddleVega.toFixed(2)}</div>
           <div className="stat-hint">Per 1% IV move</div>
         </div>
@@ -142,7 +150,7 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
         rows={rows}
         rowKey={(row) => row.strike}
         rowClassName={(row) => (row.isAtm ? "row-atm" : "")}
-        minWidth={980}
+        minWidth={820}
         ariaLabel="Greeks watcher"
       />
 
