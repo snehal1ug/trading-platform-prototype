@@ -13,13 +13,44 @@ export interface TradeLog {
   exit?: number;
   stopLoss: number;
   target: number;
+  target2?: number;
+  target3?: number;
+  tightSl?: number;
+  trailingSl?: number;
+  rr?: number;
   setup: string;
   setupView: string;
   logic: string;
   note: string;
+  trigger?: string;
+  warning?: string;
+  planA?: string;
+  planB?: string;
+  ifPlan?: string;
+  takeaway?: string;
+  logicalEntry?: string;
+  exitReason?: string;
+  dedupeKey?: string;
   status: TradeStatus;
   pnl?: number;
   createdAt: string;
+}
+
+export interface PineVersion {
+  version: number;
+  code: string;
+  savedAt: string;
+  note: string;
+}
+
+export interface PineScriptRecord {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  code: string;
+  builtIn: boolean;
+  versions: PineVersion[];
 }
 
 export type AuditCategory = "settings" | "agent" | "trade" | "security" | "broker" | "testing";

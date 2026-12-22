@@ -1,10 +1,12 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { PINE_SCRIPTS } from "../data/market";
 import type {
   AuditCategory,
   AuditEntry,
   BrokerConfig,
   BrokerFetchToggles,
+  PineScriptRecord,
   ProviderConnectionConfig,
   TestRun,
   TradeLog,
@@ -12,7 +14,7 @@ import type {
   TradeSource,
 } from "../types/trade";
 
-interface NewTradeInput {
+export interface NewTradeInput {
   source: TradeSource;
   symbol: string;
   timeframe: string;
@@ -21,10 +23,44 @@ interface NewTradeInput {
   entry: number;
   stopLoss: number;
   target: number;
+  target2?: number;
+  target3?: number;
+  tightSl?: number;
+  trailingSl?: number;
+  rr?: number;
   setup: string;
   setupView: string;
   logic: string;
   note: string;
+  trigger?: string;
+  warning?: string;
+  planA?: string;
+  planB?: string;
+  ifPlan?: string;
+  takeaway?: string;
+  logicalEntry?: string;
+  dedupeKey?: string;
+}
+
+export interface SavePineInput {
+  id?: string;
+  title: string;
+  category: string;
+  description: string;
+  code: string;
+  note?: string;
+}
+
+function seedPineScripts(): PineScriptRecord[] {
+  return PINE_SCRIPTS.map((item) => ({
+    id: item.id,
+    title: item.title,
+    category: item.category,
+    description: item.description,
+    code: item.code,
+    builtIn: true,
+    versions: [{ version: 1, code: item.code, savedAt: "2026-12-22T00:00:00.000Z", note: "Built-in library script" }],
+  }));
 }
 
 interface TradingState {
@@ -35,8 +71,10 @@ interface TradingState {
   broker: BrokerConfig;
   providerConnections: ProviderConnectionConfig[];
   testRuns: TestRun[];
+  pineScripts: PineScriptRecord[];
   addTrade: (input: NewTradeInput) => TradeLog;
-  closeTrade: (id: string, exitPrice: number) => void;
+  findDuplicateTrade: (dedupeKey: string) => TradeLog | undefined;
+  closeTrade: (id: string, exitPrice: number, exitReason?: string) => void;
   deleteTrade: (id: string) => void;
   setKillSwitch: (active: boolean, reason?: string) => void;
   setSessionLocked: (locked: boolean) => void;
@@ -47,6 +85,9 @@ interface TradingState {
   updateProviderConnection: (id: string, patch: Partial<ProviderConnectionConfig>) => void;
   removeProviderConnection: (id: string) => void;
   addTestRun: (run: TestRun) => void;
+  savePineScript: (input: SavePineInput) => PineScriptRecord;
+  restorePineVersion: (id: string, version: number) => void;
+  deletePineScript: (id: string) => void;
   addAudit: (category: AuditCategory, action: string, detail: string, actor?: AuditEntry["actor"]) => void;
 }
 
@@ -178,6 +219,7 @@ export const useTradingStore = create<TradingState>()(
         broker: DEFAULT_BROKER,
         providerConnections: [],
         testRuns: [],
+        pineScripts: seedPineScripts(),
 
         addAudit: (category, action, detail, actor = "user") =>
           set((state) => ({ auditLog: [audit(category, action, detail, actor), ...state.auditLog].slice(0, 250) })),
@@ -192,7 +234,8 @@ export const useTradingStore = create<TradingState>()(
           const entry = audit(
             "trade",
             "Paper trade opened",
-            `${trade.side} ${trade.symbol} qty ${trade.qty} @ ${trade.entry} · SL ${trade.stopLoss} · Target ${trade.target}`,
+            `${trade.source} ${trade.side} ${trade.symbol} qty ${trade.qty} @ ${trade.entry} · SL ${trade.stopLoss} · Target ${trade.target}${trade.dedupeKey ? ` · dedupe ${trade.dedupeKey}` : ""}`,
+            trade.source === "AI" ? "agent" : "user",
           );
           set((state) => ({
             trades: [trade, ...state.trades],
@@ -201,7 +244,12 @@ export const useTradingStore = create<TradingState>()(
           return trade;
         },
 
-        closeTrade: (id, exitPrice) => {
+        findDuplicateTrade: (dedupeKey) => {
+          if (!dedupeKey) return undefined;
+          return get().trades.find((item) => item.source === "AI" && item.dedupeKey === dedupeKey);
+        },
+
+        closeTrade: (id, exitPrice, exitReason) => {
           const state = get();
           const trade = state.trades.find((item) => item.id === id);
           if (!trade || trade.status === "closed" || !Number.isFinite(exitPrice) || exitPrice <= 0) return;
@@ -209,11 +257,13 @@ export const useTradingStore = create<TradingState>()(
           const entry = audit(
             "trade",
             "Paper trade closed",
-            `${trade.side} ${trade.symbol} exit ${exitPrice} · P&L ₹${pnl.toFixed(2)}`,
+            `${trade.side} ${trade.symbol} exit ${exitPrice} · P&L ₹${pnl.toFixed(2)}${exitReason ? ` · reason: ${exitReason}` : ""}`,
           );
           set((prev) => ({
             trades: prev.trades.map((item) =>
-              item.id === id ? { ...item, status: "closed", exit: exitPrice, pnl } : item,
+              item.id === id
+                ? { ...item, status: "closed", exit: exitPrice, pnl, exitReason: exitReason?.trim() ?? "" }
+                : item,
             ),
             auditLog: [entry, ...prev.auditLog].slice(0, 250),
           }));
@@ -311,6 +361,88 @@ export const useTradingStore = create<TradingState>()(
             auditLog: [entry, ...prev.auditLog].slice(0, 250),
           }));
         },
+
+        savePineScript: (input) => {
+          const state = get();
+          const existing = input.id ? state.pineScripts.find((item) => item.id === input.id) : undefined;
+          const now = nowIso();
+          let saved: PineScriptRecord;
+          if (existing) {
+            const nextVersion = existing.versions.length + 1;
+            saved = {
+              ...existing,
+              title: input.title.trim(),
+              category: input.category.trim() || "Custom",
+              description: input.description.trim(),
+              code: input.code,
+              versions: [
+                ...existing.versions,
+                { version: nextVersion, code: input.code, savedAt: now, note: input.note?.trim() || `Saved v${nextVersion}` },
+              ],
+            };
+            const entry = audit(
+              "agent",
+              "Pine script updated",
+              `${saved.title} → v${nextVersion} (${saved.versions.length} versions kept).`,
+            );
+            set((prev) => ({
+              pineScripts: prev.pineScripts.map((item) => (item.id === saved.id ? saved : item)),
+              auditLog: [entry, ...prev.auditLog].slice(0, 250),
+            }));
+          } else {
+            saved = {
+              id: `pine_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+              title: input.title.trim(),
+              category: input.category.trim() || "Custom",
+              description: input.description.trim(),
+              code: input.code,
+              builtIn: false,
+              versions: [{ version: 1, code: input.code, savedAt: now, note: input.note?.trim() || "Initial version" }],
+            };
+            const entry = audit("agent", "Pine script added", `${saved.title} · v1 · category ${saved.category}.`);
+            set((prev) => ({
+              pineScripts: [...prev.pineScripts, saved],
+              auditLog: [entry, ...prev.auditLog].slice(0, 250),
+            }));
+          }
+          return saved;
+        },
+
+        restorePineVersion: (id, version) => {
+          const state = get();
+          const existing = state.pineScripts.find((item) => item.id === id);
+          const target = existing?.versions.find((item) => item.version === version);
+          if (!existing || !target) return;
+          const nextVersion = existing.versions.length + 1;
+          const restored: PineScriptRecord = {
+            ...existing,
+            code: target.code,
+            versions: [
+              ...existing.versions,
+              {
+                version: nextVersion,
+                code: target.code,
+                savedAt: nowIso(),
+                note: `Restored from v${version}`,
+              },
+            ],
+          };
+          const entry = audit("agent", "Pine version restored", `${existing.title} restored from v${version} as v${nextVersion}.`);
+          set((prev) => ({
+            pineScripts: prev.pineScripts.map((item) => (item.id === id ? restored : item)),
+            auditLog: [entry, ...prev.auditLog].slice(0, 250),
+          }));
+        },
+
+        deletePineScript: (id) => {
+          const existing = get().pineScripts.find((item) => item.id === id);
+          if (!existing || existing.builtIn) return;
+          const entry = audit("agent", "Pine script deleted", `${existing.title} removed.`);
+          set((prev) => ({
+            pineScripts: prev.pineScripts.filter((item) => item.id !== id),
+            auditLog: [entry, ...prev.auditLog].slice(0, 250),
+          }));
+        },
       };
     },
     {
@@ -323,6 +455,7 @@ export const useTradingStore = create<TradingState>()(
         broker: state.broker,
         providerConnections: state.providerConnections,
         testRuns: state.testRuns,
+        pineScripts: state.pineScripts,
       }),
     },
   ),

@@ -293,6 +293,76 @@ plot(vwapValue, "VWAP", color=color.blue)
 bgcolor(stretched ? color.new(color.yellow, 85) : na)`,
   },
   {
+    id: "ema-rsi-vwap",
+    title: "EMA 9/21 + RSI + VWAP",
+    category: "Trend",
+    description: "EMA 9/21 crossover with RSI filter and VWAP trend confirmation. Required library script.",
+    code: `//@version=5
+indicator("EMA 9/21 + RSI + VWAP", overlay=true)
+ema9 = ta.ema(close, 9)
+ema21 = ta.ema(close, 21)
+rsi14 = ta.rsi(close, 14)
+vwapValue = ta.vwap(hlc3)
+plot(ema9, "EMA 9", color=color.new(color.aqua, 0))
+plot(ema21, "EMA 21", color=color.new(color.orange, 0))
+plot(vwapValue, "VWAP", color=color.new(color.yellow, 0), linewidth=2)
+longSignal = ta.crossover(ema9, ema21) and rsi14 > 52 and close > vwapValue
+shortSignal = ta.crossunder(ema9, ema21) and rsi14 < 48 and close < vwapValue
+plotshape(longSignal, "Long", shape.triangleup, location.belowbar, color.green, size=size.small)
+plotshape(shortSignal, "Short", shape.triangledown, location.abovebar, color.red, size=size.small)`,
+  },
+  {
+    id: "supertrend-atr",
+    title: "Supertrend + ATR",
+    category: "Trend",
+    description: "Supertrend trailing stop with ATR-based position risk guide. Required library script.",
+    code: `//@version=5
+indicator("Supertrend + ATR", overlay=true)
+atrPeriod = input.int(10, "ATR period")
+factor = input.float(3.0, "ATR factor")
+[supertrend, direction] = ta.supertrend(factor, atrPeriod)
+atrValue = ta.atr(atrPeriod)
+plot(supertrend, "Supertrend", color=direction < 0 ? color.green : color.red, linewidth=2)
+plot(close - atrValue * 1.5, "Long stop guide", color=color.new(color.green, 50))
+plot(close + atrValue * 1.5, "Short stop guide", color=color.new(color.red, 50))`,
+  },
+  {
+    id: "rsi-divergence",
+    title: "RSI Divergence",
+    category: "Momentum",
+    description: "Detects bullish and bearish RSI divergences against price pivots. Required library script.",
+    code: `//@version=5
+indicator("RSI Divergence", overlay=false)
+rsi14 = ta.rsi(close, 14)
+pl = ta.pivotlow(close, 5, 5)
+ph = ta.pivothigh(close, 5, 5)
+bullDiv = not na(pl) and rsi14 > ta.valuewhen(not na(pl), rsi14, 1)
+bearDiv = not na(ph) and rsi14 < ta.valuewhen(not na(ph), rsi14, 1)
+plot(rsi14, "RSI 14", color=color.new(color.blue, 0))
+hline(70, "Overbought", color=color.new(color.red, 50))
+hline(30, "Oversold", color=color.new(color.green, 50))
+bgcolor(bullDiv ? color.new(color.green, 85) : bearDiv ? color.new(color.red, 85) : na)`,
+  },
+  {
+    id: "position-size-calculator",
+    title: "Position Size Calculator",
+    category: "Risk",
+    description: "Calculates quantity from capital, risk % and stop-loss distance, and shows R:R. Required library script.",
+    code: `//@version=5
+indicator("Position Size Calculator", overlay=false)
+capital = input.float(100000, "Capital")
+riskPct = input.float(1.0, "Risk % per trade")
+entry = input.float(close, "Entry")
+stopLoss = input.float(close * 0.98, "Stop loss")
+target = input.float(close * 1.04, "Target")
+riskPerUnit = math.abs(entry - stopLoss)
+qty = riskPerUnit > 0 ? math.floor(capital * riskPct / 100 / riskPerUnit) : 0
+rewardPerUnit = math.abs(target - entry)
+rr = riskPerUnit > 0 ? rewardPerUnit / riskPerUnit : 0
+plot(qty, "Qty", color=color.blue)
+plot(rr, "R:R", color=color.orange)`,
+  },
+  {
     id: "straddle-pressure",
     title: "Straddle Pressure",
     category: "Options",
