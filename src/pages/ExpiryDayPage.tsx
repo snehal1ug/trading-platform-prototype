@@ -7,10 +7,9 @@ import { PivotChart } from "../components/expiry/PivotChart";
 import { RiskRewardCard } from "../components/expiry/RiskRewardCard";
 import { StraddleStrangleCard } from "../components/expiry/StraddleStrangleCard";
 import { TimeDecaySellerCard } from "../components/expiry/TimeDecaySellerCard";
-import { IndexDropdown } from "../components/market/IndexDropdown";
 import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
-import { ALL_INSTRUMENTS, getExpiries, getIndexById } from "../data/indices";
+import { getExpiries, getIndexById } from "../data/indices";
 import { generateOptionChain } from "../data/optionChain";
 import { formatCompact, formatINR, formatSignedPct } from "../lib/format";
 import { maxPain, pcr, pivots, straddleStrangle } from "../lib/optionsMath";
@@ -24,7 +23,6 @@ const CHAIN_DISPLAY_RADIUS = 4;
 export function ExpiryDayPage() {
   const selectedIndexId = useMarketStore((state) => state.selectedIndexId);
   const selectedExpiry = useMarketStore((state) => state.selectedExpiry);
-  const setIndex = useMarketStore((state) => state.setIndex);
   const setExpiry = useMarketStore((state) => state.setExpiry);
 
   const index = getIndexById(selectedIndexId);
@@ -179,7 +177,6 @@ export function ExpiryDayPage() {
         </div>
         <div className="page-header__right">
           <DataBadge />
-          <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} />
         </div>
       </header>
 
