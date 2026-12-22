@@ -500,14 +500,13 @@ h1 {
 }
 
 .index-dropdown__menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 40;
-  width: 330px;
-  max-width: min(88vw, 360px);
+  position: fixed;
+  z-index: 70;
+  max-width: calc(100vw - 16px);
   margin: 0;
   padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
   border-radius: 14px;
   border: 1px solid #24314d;
@@ -661,6 +660,10 @@ h1 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 16px;
+}
+
+.grid-2 > * {
+  min-width: 0;
 }
 
 .card {
@@ -1222,7 +1225,7 @@ h1 {
   }
 
   .grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .maxpain__top {
@@ -1243,13 +1246,6 @@ h1 {
   .index-dropdown__trigger {
     width: 100%;
     min-width: 0;
-  }
-
-  .index-dropdown__menu {
-    right: auto;
-    left: 0;
-    width: 100%;
-    max-width: 100%;
   }
 
   .expiry-toolbar {
@@ -3207,14 +3203,10 @@ code {
 }
 .index-dropdown__search input {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid var(--card-border);
   background: rgba(255, 255, 255, 0.03);
   color: var(--text);
-}
-.index-dropdown__menu {
-  max-height: min(70vh, 520px);
-  overflow-y: auto;
 }
