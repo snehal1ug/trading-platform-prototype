@@ -132,7 +132,7 @@ export function FnoPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <div className="eyebrow">F&amp;O Universe · Issue #1</div>
+          <div className="eyebrow">F&amp;O Universe</div>
           <h1>F&amp;O Stocks</h1>
           <p className="page-subtitle">
             {FNO_UNIVERSE_SIZE} Indian F&amp;O stocks plus {INDICES.length} indices with search, sortable columns and

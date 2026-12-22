@@ -420,7 +420,7 @@ export function PaperTradingPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <div className="eyebrow">Paper Trading · Issues #2 / #8</div>
+          <div className="eyebrow">Paper Trading</div>
           <h1>Paper Trading &amp; Trade Logs</h1>
           <p className="page-subtitle">
             Simulated order pad with strict stop-loss side validation, risk-% limits and a persistent trade log for AI

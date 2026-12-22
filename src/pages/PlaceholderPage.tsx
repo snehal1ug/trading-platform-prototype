@@ -26,8 +26,7 @@ export function PlaceholderPage({ page, onOpenExpiry }: PlaceholderPageProps) {
         </div>
         <h2>This screen is not built yet</h2>
         <p>
-          Issue #1 starts with the Sidebar, IndexDropdown and Expiry Day screen. The remaining pages land in the next
-          frontend passes.
+          This screen is on the roadmap. Start from the Expiry Day desk to explore the working prototype.
         </p>
         <button type="button" className="btn-primary" onClick={onOpenExpiry}>
           Open Expiry Day

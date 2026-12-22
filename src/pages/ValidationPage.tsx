@@ -416,7 +416,7 @@ export function ValidationPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <div className="eyebrow">Validation &amp; Security · Issue #8</div>
+          <div className="eyebrow">Validation &amp; Security</div>
           <h1>Validation &amp; Security Center</h1>
           <p className="page-subtitle">
             Run in-browser checks, control the kill switch and session lock, and review the audit trail. Secret scanning
