@@ -40,7 +40,7 @@ export function ExpiryPredictionCard({
     Math.abs(momentumPct) > 0.25 ? (momentumPct > 0 ? "Momentum" : "Momentum down") : "Sideways / range-bound";
 
   return (
-    <section className="card">
+    <section className="card card--prediction">
       <div className="card__header">
         <div>
           <h2>Momentum vs Sideways Prediction</h2>

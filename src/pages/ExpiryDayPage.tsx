@@ -249,7 +249,7 @@ export function ExpiryDayPage() {
             pcrValue={derived.pcrValue}
           />
 
-          <div className="grid-2">
+          <div className="grid-2 grid-2--stretch">
             <ExpiryPredictionCard
               spot={derived.spot}
               maxPainStrike={derived.maxPainStrike}
@@ -268,12 +268,12 @@ export function ExpiryDayPage() {
             />
           </div>
 
-          <div className="grid-2">
+          <div className="grid-2 grid-2--stretch">
             <StraddleStrangleCard chain={chain} spot={derived.spot} />
             <RiskRewardCard spot={derived.spot} />
           </div>
 
-          <div className="grid-2">
+          <div className="grid-2 grid-2--stretch">
             <GreeksWatcher chain={chain} spot={derived.spot} daysToExpiry={effectiveExpiry?.dte ?? 0} />
             <TimeDecaySellerCard
               startPremium={derived.straddlePremium}

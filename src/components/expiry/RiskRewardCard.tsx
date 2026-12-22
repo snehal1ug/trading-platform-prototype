@@ -31,7 +31,7 @@ export function RiskRewardCard({ spot }: RiskRewardCardProps) {
   const riskShare = result && result.risk + result.reward > 0 ? (result.risk / (result.risk + result.reward)) * 100 : 50;
 
   return (
-    <section className="card">
+    <section className="card card--risk">
       <div className="card__header">
         <div>
           <h2>Risk : Reward</h2>

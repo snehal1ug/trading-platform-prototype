@@ -938,6 +938,21 @@ h1 {
   min-width: 0;
 }
 
+.grid-2.grid-2--stretch {
+  align-items: stretch;
+}
+
+.grid-2--stretch > .card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.card--prediction,
+.card--risk {
+  justify-content: space-between;
+}
+
 .card {
   margin-bottom: 12px;
   padding: 14px;
@@ -3029,6 +3044,12 @@ code {
 .greeks-stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-bottom: 8px;
+}
+
+.greeks-stats .stat-label {
+  display: flex;
+  align-items: flex-end;
+  min-height: 2rem;
 }
 
 .prediction-stats {

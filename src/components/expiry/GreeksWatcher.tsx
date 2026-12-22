@@ -126,9 +126,9 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
           <div className="stat-hint">Acceleration per ₹1</div>
         </div>
         <div>
-          <div className="stat-label">Straddle Θ / day</div>
+          <div className="stat-label">Straddle Θ</div>
           <div className="stat-value stat-value--sm text-down">{atmStraddleTheta.toFixed(2)}</div>
-          <div className="stat-hint">Decay collected by sellers</div>
+          <div className="stat-hint">Per day · seller decay</div>
         </div>
         <div>
           <div className="stat-label">Straddle Vega</div>
