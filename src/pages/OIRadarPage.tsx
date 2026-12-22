@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import { IndexDropdown } from "../components/market/IndexDropdown";
 import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
 import { FormulaNote } from "../components/system/FormulaNote";
+import { StatusDot } from "../components/system/StatusDot";
 import { Tabs } from "../components/system/Tabs";
-import { getExpiries, getIndexById } from "../data/indices";
+import { ALL_INSTRUMENTS, getExpiries, getIndexById } from "../data/indices";
 import { generateOptionChain } from "../data/optionChain";
 import { BUILDUP_META, classifyOptionBuildup, type BuildupType } from "../lib/buildup";
 import { formatCompact, formatINR, formatSignedPct } from "../lib/format";
@@ -34,6 +36,7 @@ export function OIRadarPage() {
   const selectedIndexId = useMarketStore((state) => state.selectedIndexId);
   const selectedExpiry = useMarketStore((state) => state.selectedExpiry);
   const setExpiry = useMarketStore((state) => state.setExpiry);
+  const setIndex = useMarketStore((state) => state.setIndex);
 
   const index = getIndexById(selectedIndexId);
   const expiries = useMemo(() => getExpiries(index), [index]);
@@ -255,7 +258,8 @@ export function OIRadarPage() {
           </p>
         </div>
         <div className="page-header__right">
-          <DataBadge />
+          <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} compact />
+          <StatusDot />
         </div>
       </header>
 

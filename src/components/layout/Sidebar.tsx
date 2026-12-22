@@ -1,4 +1,6 @@
 import { NAV_SECTIONS, type PageId } from "../../data/navigation";
+import { postKillSwitch, postSessionLock } from "../../lib/api";
+import { useTradingStore } from "../../store/useTradingStore";
 
 interface SidebarProps {
   activePage: PageId;
@@ -96,6 +98,33 @@ function NavIcon({ name }: { name: string }) {
 }
 
 export function Sidebar({ activePage, open, onNavigate, onClose }: SidebarProps) {
+  const killSwitch = useTradingStore((state) => state.killSwitch);
+  const setKillSwitch = useTradingStore((state) => state.setKillSwitch);
+  const sessionLocked = useTradingStore((state) => state.sessionLocked);
+  const setSessionLocked = useTradingStore((state) => state.setSessionLocked);
+
+  const handleKillSwitch = () => {
+    let next: boolean | null = null;
+    if (killSwitch) {
+      if (window.confirm("Release KILL SWITCH and re-enable the AI agent and paper trading?")) next = false;
+    } else if (window.confirm("Activate KILL SWITCH? This stops the AI agent and paper auto-trading immediately.")) {
+      next = true;
+    }
+    if (next === null) return;
+    setKillSwitch(next);
+    void postKillSwitch(next).catch(() => {
+      /* Backend offline: local state still toggled. */
+    });
+  };
+
+  const handleSessionLock = () => {
+    const next = !sessionLocked;
+    setSessionLocked(next);
+    void postSessionLock(next).catch(() => {
+      /* Backend offline: local state still toggled. */
+    });
+  };
+
   return (
     <aside className={`sidebar${open ? " sidebar--open" : ""}`} aria-label="Primary navigation">
       <div className="sidebar__brand">
@@ -139,10 +168,34 @@ export function Sidebar({ activePage, open, onNavigate, onClose }: SidebarProps)
       </nav>
 
       <div className="sidebar__footer">
-        <div className="sidebar__note">
-          <strong>Paper trading only</strong>
-          <span>Simulated quotes until the live broker feed is connected. Not financial advice.</span>
+        <div className="sidebar__utility">
+          <button
+            type="button"
+            className={`kill-btn sidebar__action${killSwitch ? " kill-btn--active" : ""}`}
+            onClick={handleKillSwitch}
+            title={killSwitch ? "Kill switch active — click to release" : "Stop AI agent and paper auto-trading"}
+          >
+            <span className="kill-btn__dot" aria-hidden="true" />
+            <span>{killSwitch ? "Kill switch ON" : "Kill switch"}</span>
+          </button>
+          <button
+            type="button"
+            className={`sidebar__action sidebar-lock${sessionLocked ? " sidebar-lock--locked" : ""}`}
+            onClick={handleSessionLock}
+            aria-label={sessionLocked ? "Session locked — unlock session" : "Paper only — lock session"}
+            title={
+              sessionLocked
+                ? "Session locked — click to unlock (paper trading only)"
+                : "Paper trading only, live orders locked — click to lock session"
+            }
+          >
+            <span className="sidebar-lock__icon" aria-hidden="true">
+              {sessionLocked ? "🔒" : "🔓"}
+            </span>
+            <span>{sessionLocked ? "Live Locked" : "Paper Only"}</span>
+          </button>
         </div>
+        <p className="sidebar__legal">Prototype · Not financial advice</p>
       </div>
     </aside>
   );

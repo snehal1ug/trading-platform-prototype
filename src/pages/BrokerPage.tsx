@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { IndexDropdown } from "../components/market/IndexDropdown";
 import { DataBadge } from "../components/system/DataBadge";
+import { StatusDot } from "../components/system/StatusDot";
 import { BROKERS, type BrokerDefinition } from "../data/market";
-import { INDICES, getExpiries } from "../data/indices";
+import { ALL_INSTRUMENTS, INDICES, getExpiries } from "../data/indices";
 import { formatINR } from "../lib/format";
 import {
   ApiError,
@@ -14,6 +16,7 @@ import {
   type LiveOptionChainResponse,
   type LiveQuotesResponse,
 } from "../lib/api";
+import { useLiveFeedStore } from "../store/useLiveFeedStore";
 import { useMarketStore } from "../store/useMarketStore";
 import { useTradingStore } from "../store/useTradingStore";
 import type { BrokerFetchToggles } from "../types/trade";
@@ -32,6 +35,8 @@ export function BrokerPage() {
   const toggleFetch = useTradingStore((state) => state.toggleFetch);
   const setBrokerConnected = useTradingStore((state) => state.setBrokerConnected);
   const selectedIndexId = useMarketStore((state) => state.selectedIndexId);
+  const setIndex = useMarketStore((state) => state.setIndex);
+  const setLiveFeed = useLiveFeedStore((state) => state.setLive);
 
   const [pendingBroker, setPendingBroker] = useState<BrokerDefinition | null>(null);
   const [sessionKey, setSessionKey] = useState("");
@@ -66,6 +71,21 @@ export function BrokerPage() {
       cancelled = true;
     };
   }, []);
+
+  // Keep the global header status dot in sync with live read-only data; tokens are
+  // memory-only, so leaving this screen or clearing them returns to simulated.
+  useEffect(() => {
+    if (liveQuotes || liveChain) {
+      const source = (liveQuotes?.source ?? liveChain?.source ?? null) as "upstox" | "dhan" | null;
+      setLiveFeed(true, source);
+    } else {
+      setLiveFeed(false);
+    }
+  }, [liveQuotes, liveChain, setLiveFeed]);
+
+  useEffect(() => {
+    return () => setLiveFeed(false);
+  }, [setLiveFeed]);
 
   useEffect(() => {
     if (!pendingBroker) return;
@@ -188,7 +208,8 @@ export function BrokerPage() {
           </p>
         </div>
         <div className="page-header__right">
-          <DataBadge label={status ? "Live connectors ready · read-only" : "Simulated connections"} />
+          <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} compact />
+          <StatusDot />
         </div>
       </header>
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
+import { StatusDot } from "../components/system/StatusDot";
 import {
   fetchAgentSettings,
   fetchAuditLog,
@@ -422,8 +423,8 @@ export function ValidationPage() {
             runs locally via <code>npm run secret-scan</code> and in CI.
           </p>
         </div>
-        <div className="page-header__right">
-          <DataBadge />
+        <div className="page-header__right page-header__right--status">
+          <StatusDot />
         </div>
       </header>
 

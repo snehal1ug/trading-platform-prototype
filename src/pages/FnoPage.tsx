@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
 import { FormulaNote } from "../components/system/FormulaNote";
+import { StatusDot } from "../components/system/StatusDot";
 import { Tabs } from "../components/system/Tabs";
 import { FNO_STOCKS, FNO_UNIVERSE_SIZE } from "../data/fnoStocks";
 import { INDICES, indexChangePct } from "../data/indices";
@@ -138,8 +139,8 @@ export function FnoPage() {
             heatmap colours. Quotes and OI are simulated until the live feed is connected.
           </p>
         </div>
-        <div className="page-header__right">
-          <DataBadge />
+        <div className="page-header__right page-header__right--status">
+          <StatusDot />
         </div>
       </header>
 

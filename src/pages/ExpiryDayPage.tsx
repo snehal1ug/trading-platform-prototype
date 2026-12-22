@@ -9,6 +9,7 @@ import { StraddleStrangleCard } from "../components/expiry/StraddleStrangleCard"
 import { TimeDecaySellerCard } from "../components/expiry/TimeDecaySellerCard";
 import { IndexDropdown } from "../components/market/IndexDropdown";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
+import { StatusDot } from "../components/system/StatusDot";
 import { ALL_INSTRUMENTS, getExpiries, getIndexById } from "../data/indices";
 import { generateOptionChain } from "../data/optionChain";
 import { formatCompact, formatINR, formatSignedPct } from "../lib/format";
@@ -171,6 +172,9 @@ export function ExpiryDayPage() {
           <div className="eyebrow">Expiry Day · Issue #1</div>
           <h1>Expiry Day Desk</h1>
           <p className="page-subtitle">Max pain, momentum, Greeks, and option chain analytics.</p>
+        </div>
+        <div className="page-header__right page-header__right--status">
+          <StatusDot />
         </div>
       </header>
 

@@ -1,3 +1,4 @@
+import { StatusDot } from "../components/system/StatusDot";
 import { PAGE_META, type PageId } from "../data/navigation";
 
 interface PlaceholderPageProps {
@@ -14,6 +15,9 @@ export function PlaceholderPage({ page, onOpenExpiry }: PlaceholderPageProps) {
           <div className="eyebrow">Coming next</div>
           <h1>{meta.title}</h1>
           <p className="page-subtitle">{meta.description}</p>
+        </div>
+        <div className="page-header__right page-header__right--status">
+          <StatusDot />
         </div>
       </header>
       <section className="card placeholder-card">

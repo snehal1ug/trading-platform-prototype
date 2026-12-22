@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { DataBadge } from "../components/system/DataBadge";
+import { StatusDot } from "../components/system/StatusDot";
 import { Tabs } from "../components/system/Tabs";
 import { NEWS_ITEMS } from "../data/market";
 import type { NewsImpact } from "../types/market";
@@ -47,8 +47,8 @@ export function NewsPage() {
             fixtures until a news feed is connected.
           </p>
         </div>
-        <div className="page-header__right">
-          <DataBadge />
+        <div className="page-header__right page-header__right--status">
+          <StatusDot />
         </div>
       </header>
 

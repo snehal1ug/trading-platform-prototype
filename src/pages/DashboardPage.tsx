@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
 import { FormulaNote } from "../components/system/FormulaNote";
+import { StatusDot } from "../components/system/StatusDot";
 import { INDICES, getExpiries, getIndexById, indexChangePct } from "../data/indices";
 import { FNO_STOCKS } from "../data/fnoStocks";
 import { GLOBAL_INDICES, MONEY_FLOW } from "../data/market";
@@ -189,8 +190,8 @@ export function DashboardPage() {
             simulated until the live broker feed and NSE Data Vault are connected.
           </p>
         </div>
-        <div className="page-header__right">
-          <DataBadge />
+        <div className="page-header__right page-header__right--status">
+          <StatusDot />
         </div>
       </header>
 

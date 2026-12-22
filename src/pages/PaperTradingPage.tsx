@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
 import { FormulaNote } from "../components/system/FormulaNote";
+import { StatusDot } from "../components/system/StatusDot";
 import { Tabs } from "../components/system/Tabs";
 import { formatINR } from "../lib/format";
 import { tradesToCsv } from "../lib/tradeCsv";
@@ -143,7 +144,7 @@ export function PaperTradingPage() {
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (killSwitch) {
-      setFormError("Kill switch is active. Release it in the top bar before adding paper trades.");
+      setFormError("Kill switch is active. Release it in the left sidebar before adding paper trades.");
       return;
     }
     const error = validate();
@@ -426,8 +427,8 @@ export function PaperTradingPage() {
             and Manual trades in the same format. No real orders can be placed.
           </p>
         </div>
-        <div className="page-header__right">
-          <DataBadge />
+        <div className="page-header__right page-header__right--status">
+          <StatusDot />
         </div>
       </header>
 
@@ -461,7 +462,7 @@ export function PaperTradingPage() {
           <h2>Kill switch active</h2>
           <p className="stat-hint">
             The AI agent and paper auto-trading are stopped. New paper trades are blocked until the kill switch is
-            released in the top bar.
+            released in the left sidebar.
           </p>
         </section>
       ) : null}

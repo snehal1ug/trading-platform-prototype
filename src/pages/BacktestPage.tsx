@@ -11,6 +11,7 @@ import {
 import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
 import { FormulaNote } from "../components/system/FormulaNote";
+import { StatusDot } from "../components/system/StatusDot";
 import {
   ApiError,
   createServerTestRun,
@@ -327,8 +328,8 @@ export function BacktestPage() {
             out-of-sample window passes explicit thresholds. When the vault is empty, results are never fabricated.
           </p>
         </div>
-        <div className="page-header__right">
-          <DataBadge label={vaultReady ? "Data Vault loaded · real bhavcopy" : "Data Vault not loaded · simulated fallback"} />
+        <div className="page-header__right page-header__right--status">
+          <StatusDot />
         </div>
       </header>
 

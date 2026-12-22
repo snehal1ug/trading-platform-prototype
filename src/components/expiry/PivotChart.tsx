@@ -67,7 +67,7 @@ export function PivotChart({ spot, levels }: PivotChartProps) {
 
       <div className="pivot-layout">
         <div className="pivot-chart" role="img" aria-label="Simulated intraday price with pivot reference levels">
-          <ResponsiveContainer width="100%" height={240}>
+          <ResponsiveContainer width="100%" height={200}>
             <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="#1f2a44" strokeDasharray="3 3" vertical={false} />
               <XAxis

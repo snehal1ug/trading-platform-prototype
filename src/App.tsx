@@ -1,5 +1,4 @@
 import { Sidebar } from "./components/layout/Sidebar";
-import { TopBar } from "./components/layout/TopBar";
 import { DashboardPage } from "./pages/DashboardPage";
 import { AgentPage } from "./pages/AgentPage";
 import { BacktestPage } from "./pages/BacktestPage";
@@ -42,8 +41,6 @@ export default function App() {
       ) : null}
 
       <div className="app-main">
-        <TopBar />
-
         <main className="page-content">
           {activePage === "expiry" ? (
             <ExpiryDayPage />
