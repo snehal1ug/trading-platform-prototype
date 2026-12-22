@@ -325,6 +325,18 @@ p {
   margin-bottom: 14px;
 }
 
+.page-header--compact {
+  margin-bottom: 8px;
+}
+
+.page-header--compact h1 {
+  margin: 2px 0 4px;
+}
+
+.page-header--compact .page-subtitle {
+  line-height: 1.4;
+}
+
 .page-header__right {
   display: flex;
   align-items: center;
@@ -614,6 +626,71 @@ h1 {
   color: var(--muted);
 }
 
+/* Compact fit-to-text variant used in the Expiry Day control bar. */
+.index-dropdown--compact {
+  flex: none;
+  width: fit-content;
+}
+
+.index-dropdown--compact .index-dropdown__trigger {
+  width: fit-content;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  gap: 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.index-dropdown--compact .index-dropdown__badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 9px;
+}
+
+.index-dropdown--compact .index-dropdown__main {
+  flex: 0 0 auto;
+  gap: 0;
+}
+
+.index-dropdown--compact .index-dropdown__name {
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+
+.index-dropdown--compact .index-dropdown__quote {
+  gap: 5px;
+  font-size: 10.5px;
+  line-height: 1.25;
+}
+
+.index-dropdown--compact .index-dropdown__chevron {
+  font-size: 10px;
+}
+
+/* ---------- Expiry control bar ---------- */
+
+.expiry-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.expiry-controls__divider {
+  flex: none;
+  width: 1px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.expiry-controls__spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* ---------- Expiry toolbar ---------- */
 
 .expiry-toolbar {
@@ -671,6 +748,40 @@ h1 {
 
 .expiry-chip__meta {
   font-size: 11px;
+  color: var(--muted);
+}
+
+.expiry-chip--compact {
+  flex: 0 0 auto;
+  width: fit-content;
+  min-height: 44px;
+  padding: 6px 12px;
+  gap: 0;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.expiry-chip--compact .expiry-chip__label {
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.expiry-chip--compact .expiry-chip__meta {
+  font-size: 10.5px;
+  line-height: 1.25;
+}
+
+.expiry-chip__tag-inline {
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.expiry-chip__tag-inline--warn {
+  color: var(--warn);
+}
+
+.expiry-chip__tag-inline--neutral {
   color: var(--muted);
 }
 
@@ -1284,11 +1395,11 @@ h1 {
     justify-content: flex-start;
   }
 
-  .index-dropdown {
+  .topbar .index-dropdown {
     width: 100%;
   }
 
-  .index-dropdown__trigger {
+  .topbar .index-dropdown__trigger {
     width: 100%;
     min-width: 0;
   }
@@ -1297,11 +1408,11 @@ h1 {
     align-items: stretch;
   }
 
-  .expiry-chips {
+  .expiry-toolbar .expiry-chips {
     width: 100%;
   }
 
-  .expiry-chip {
+  .expiry-toolbar .expiry-chip {
     flex: 1 1 calc(50% - 8px);
   }
 

@@ -8,13 +8,15 @@ interface IndexDropdownProps {
   selectedId: IndexId;
   onSelect: (id: IndexId) => void;
   disabled?: boolean;
+  /** Fit-to-text compact trigger for dense control bars. */
+  compact?: boolean;
 }
 
 const VIEWPORT_MARGIN = 8;
 const POPOVER_GAP = 8;
 const MAX_POPOVER_HEIGHT = 420;
 
-export function IndexDropdown({ indices, selectedId, onSelect, disabled = false }: IndexDropdownProps) {
+export function IndexDropdown({ indices, selectedId, onSelect, disabled = false, compact = false }: IndexDropdownProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
@@ -118,7 +120,10 @@ export function IndexDropdown({ indices, selectedId, onSelect, disabled = false 
   const up = change >= 0;
 
   return (
-    <div className={`index-dropdown${open ? " index-dropdown--open" : ""}`} ref={rootRef}>
+    <div
+      className={`index-dropdown${compact ? " index-dropdown--compact" : ""}${open ? " index-dropdown--open" : ""}`}
+      ref={rootRef}
+    >
       <button
         ref={triggerRef}
         type="button"

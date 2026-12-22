@@ -7,8 +7,9 @@ import { PivotChart } from "../components/expiry/PivotChart";
 import { RiskRewardCard } from "../components/expiry/RiskRewardCard";
 import { StraddleStrangleCard } from "../components/expiry/StraddleStrangleCard";
 import { TimeDecaySellerCard } from "../components/expiry/TimeDecaySellerCard";
+import { IndexDropdown } from "../components/market/IndexDropdown";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
-import { getExpiries, getIndexById } from "../data/indices";
+import { ALL_INSTRUMENTS, getExpiries, getIndexById } from "../data/indices";
 import { generateOptionChain } from "../data/optionChain";
 import { formatCompact, formatINR, formatSignedPct } from "../lib/format";
 import { maxPain, pcr, pivots, straddleStrangle } from "../lib/optionsMath";
@@ -22,6 +23,7 @@ const CHAIN_DISPLAY_RADIUS = 4;
 export function ExpiryDayPage() {
   const selectedIndexId = useMarketStore((state) => state.selectedIndexId);
   const selectedExpiry = useMarketStore((state) => state.selectedExpiry);
+  const setIndex = useMarketStore((state) => state.setIndex);
   const setExpiry = useMarketStore((state) => state.setExpiry);
 
   const index = getIndexById(selectedIndexId);
@@ -164,7 +166,7 @@ export function ExpiryDayPage() {
 
   return (
     <div className="page">
-      <header className="page-header">
+      <header className="page-header page-header--compact">
         <div>
           <div className="eyebrow">Expiry Day · Issue #1</div>
           <h1>Expiry Day Desk</h1>
@@ -172,30 +174,41 @@ export function ExpiryDayPage() {
         </div>
       </header>
 
-      <div className="expiry-toolbar">
+      <div className="expiry-controls">
+        <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} compact />
+        <span className="expiry-controls__divider" aria-hidden="true" />
         <div className="expiry-chips" role="group" aria-label="Select expiry">
           {expiries.map((option) => {
             const active = effectiveExpiry?.date === option.date;
+            const shortLabel = option.label.replace(/\s+\d{4}$/, "");
+            const tag = option.dte === 0 ? "0 DTE" : option.isMonthly ? "Monthly" : null;
+            const meta = option.dte === 0 ? "Today" : `${option.dte}d`;
             return (
               <button
                 key={option.date}
                 type="button"
-                className={`expiry-chip${active ? " expiry-chip--active" : ""}`}
+                className={`expiry-chip expiry-chip--compact${active ? " expiry-chip--active" : ""}`}
                 aria-pressed={active}
+                title={option.label}
                 onClick={() => setExpiry(option.date)}
               >
                 <span className="expiry-chip__label">
-                  {option.label}
-                  {option.dte === 0 ? <span className="pill pill--warn expiry-chip__tag">0 DTE</span> : null}
-                  {option.isMonthly ? <span className="pill pill--neutral expiry-chip__tag">Monthly</span> : null}
+                  {shortLabel}
+                  {tag ? (
+                    <span
+                      className={`expiry-chip__tag-inline${option.dte === 0 ? " expiry-chip__tag-inline--warn" : " expiry-chip__tag-inline--neutral"}`}
+                    >
+                      · {tag}
+                    </span>
+                  ) : null}
                 </span>
-                <span className="expiry-chip__meta">
-                  {option.dte === 0 ? "Expires today" : `${option.dte} day${option.dte === 1 ? "" : "s"} to expiry`}
-                </span>
+                <span className="expiry-chip__meta">{meta}</span>
               </button>
             );
           })}
         </div>
+        {/* Right side intentionally left open for future action buttons/cards. */}
+        <div className="expiry-controls__spacer" aria-hidden="true" />
       </div>
 
       {status === "loading" ? (

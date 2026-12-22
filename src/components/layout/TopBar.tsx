@@ -22,6 +22,8 @@ export function TopBar() {
   const index = getIndexById(selectedIndexId);
   const changePct = indexChangePct(index);
   const meta = PAGE_META[activePage];
+  // Expiry Day hosts its instrument selector inside its unified compact control bar.
+  const showInstrumentRow = activePage !== "expiry";
 
   const handleKillSwitch = () => {
     let next: boolean | null = null;
@@ -87,9 +89,11 @@ export function TopBar() {
           {sessionLocked ? "🔒" : "🔓"}
         </button>
       </div>
-      <div className="topbar__row topbar__row--index">
-        <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} />
-      </div>
+      {showInstrumentRow ? (
+        <div className="topbar__row topbar__row--index">
+          <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} />
+        </div>
+      ) : null}
       <span className="sr-only" aria-live="polite">
         {NAV_SECTIONS.length} navigation sections available.
       </span>
