@@ -290,10 +290,6 @@ export function ExpiryDayPage() {
             <div className="card__header">
               <div>
                 <h2>Option Chain Snapshot</h2>
-                <p className="card__subtitle">
-                  Strikes around ATM {formatINR(derived.atm.strike)} · total call OI {formatCompact(derived.totalCallOI)} ·
-                  total put OI {formatCompact(derived.totalPutOI)}.
-                </p>
               </div>
             </div>
             <DataTable

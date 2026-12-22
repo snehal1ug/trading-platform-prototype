@@ -41,7 +41,6 @@ export function StraddleStrangleCard({ chain, spot }: StraddleStrangleCardProps)
       <div className="card__header">
         <div>
           <h2>Straddle / Strangle</h2>
-          <p className="card__subtitle">Premium pressure and breakevens for the nearest strikes.</p>
         </div>
       </div>
 

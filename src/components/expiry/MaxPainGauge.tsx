@@ -49,7 +49,6 @@ export function MaxPainGauge({ chain, spot, maxPainStrike, pcrValue }: MaxPainGa
       <div className="card__header">
         <div>
           <h2>Max Pain</h2>
-          <p className="card__subtitle">Strike with the lowest total option-writer payout at expiry.</p>
         </div>
       </div>
 

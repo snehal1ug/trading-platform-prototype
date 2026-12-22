@@ -35,7 +35,6 @@ export function RiskRewardCard({ spot }: RiskRewardCardProps) {
       <div className="card__header">
         <div>
           <h2>Risk : Reward</h2>
-          <p className="card__subtitle">Buyer/seller planner for a single simulated strike setup.</p>
         </div>
       </div>
 

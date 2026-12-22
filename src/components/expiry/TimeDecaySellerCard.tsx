@@ -1,6 +1,5 @@
 import { formatINR } from "../../lib/format";
 import { decayCurve } from "../../lib/optionsMath";
-import { FormulaNote } from "../system/FormulaNote";
 
 interface TimeDecaySellerCardProps {
   startPremium: number;
@@ -19,11 +18,6 @@ export function TimeDecaySellerCard({ startPremium, daysToExpiry, atmStrike, spo
       <div className="card__header">
         <div>
           <h2>Time-Decay Seller View</h2>
-          <p className="card__subtitle">
-            Projected erosion of the ATM {formatINR(atmStrike)} straddle premium ({formatINR(startPremium)}) over{" "}
-            {dte >= 1 ? `${dte.toFixed(0)} day${dte === 1 ? "" : "s"}` : `${(dte * 24).toFixed(0)} hours`} using
-            square-root-of-time decay.
-          </p>
         </div>
       </div>
 
@@ -53,13 +47,6 @@ export function TimeDecaySellerCard({ startPremium, daysToExpiry, atmStrike, spo
         </span>
       </div>
 
-      <FormulaNote
-        label="Formula"
-        formula="Estimated premium(t) = start premium × √(remaining time ÷ total time) · Decay % = (start − estimated) ÷ start × 100"
-        inputs={`Start premium ${formatINR(startPremium)} (ATM CE + PE) · total time ${(dte * 24).toFixed(
-          0,
-        )} h · ${points.length - 1} steps · final estimated ${formatINR(finalPoint.estPremium)}`}
-      />
     </section>
   );
 }

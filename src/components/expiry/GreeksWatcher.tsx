@@ -2,7 +2,6 @@ import { formatINR } from "../../lib/format";
 import { blackScholes, type Greeks } from "../../lib/optionsMath";
 import type { OptionChain, OptionChainRow } from "../../types/options";
 import { DataTable, type DataColumn } from "../system/DataTable";
-import { FormulaNote } from "../system/FormulaNote";
 
 interface GreeksWatcherProps {
   chain: OptionChain;
@@ -112,10 +111,6 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
       <div className="card__header">
         <div>
           <h2>Greeks Watcher</h2>
-          <p className="card__subtitle">
-            Black-Scholes Greeks around ATM {formatINR(atmStrike)} · modelled at {dte.toFixed(2)} day
-            {dte === 1 ? "" : "s"} to expiry. Decay / increasing is read from each leg&apos;s premium change.
-          </p>
         </div>
       </div>
 
@@ -151,13 +146,6 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
         ariaLabel="Greeks watcher"
       />
 
-      <FormulaNote
-        label="Formula"
-        formula="Black-Scholes d1 = [ln(S/K) + (r + σ²/2)T] ÷ (σ√T) · Θ = daily time decay (negative for long options) · Γ = N′(d1) ÷ (Sσ√T) · Vega = S·N′(d1)·√T ÷ 100"
-        inputs={`S ${formatINR(spot)} · K ATM ${formatINR(atmStrike)} · T ${(dte / 365).toFixed(5)} yr · r 6.5% · IV CE ${atmRow.call.iv.toFixed(
-          1,
-        )}% / PE ${atmRow.put.iv.toFixed(1)}%`}
-      />
     </section>
   );
 }

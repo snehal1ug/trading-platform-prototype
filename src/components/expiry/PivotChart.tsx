@@ -61,7 +61,6 @@ export function PivotChart({ spot, levels }: PivotChartProps) {
       <div className="card__header">
         <div>
           <h2>Pivot Ladder</h2>
-          <p className="card__subtitle">Classic floor-trader pivots from the simulated session high, low and close.</p>
         </div>
       </div>
 

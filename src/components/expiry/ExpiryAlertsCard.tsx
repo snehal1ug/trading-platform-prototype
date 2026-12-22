@@ -1,6 +1,4 @@
-import { formatINR } from "../../lib/format";
 import { expiryAlerts } from "../../lib/optionsMath";
-import { FormulaNote } from "../system/FormulaNote";
 
 interface ExpiryAlertsCardProps {
   spot: number;
@@ -24,7 +22,6 @@ export function ExpiryAlertsCard({ spot, maxPainStrike, straddlePremium, support
       <div className="card__header">
         <div>
           <h2>Entry &amp; Stop-Loss Alerts</h2>
-          <p className="card__subtitle">Levels derived from the expected-move band, S1/R1 and max pain.</p>
         </div>
       </div>
 
@@ -46,13 +43,6 @@ export function ExpiryAlertsCard({ spot, maxPainStrike, straddlePremium, support
         })}
       </ul>
 
-      <FormulaNote
-        label="Formula"
-        formula="Expected band = spot ± straddle premium · Seller stop = S1 / R1 breach · Warning = |spot − max pain| ÷ max pain"
-        inputs={`Spot ${formatINR(spot)} · Straddle ${formatINR(straddlePremium)} · Max pain ${formatINR(
-          maxPainStrike,
-        )} · S1 ${formatINR(support)} · R1 ${formatINR(resistance)}`}
-      />
     </section>
   );
 }

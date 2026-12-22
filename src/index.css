@@ -482,6 +482,7 @@ h1 {
   flex: none;
   background: #fbbf24;
   box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.14);
+  animation: none;
 }
 
 .data-badge--status:hover {

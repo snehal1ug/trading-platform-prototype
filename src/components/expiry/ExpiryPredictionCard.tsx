@@ -1,6 +1,5 @@
 import { formatINR } from "../../lib/format";
 import { predictExpiryBias } from "../../lib/optionsMath";
-import { FormulaNote } from "../system/FormulaNote";
 
 interface ExpiryPredictionCardProps {
   spot: number;
@@ -45,7 +44,6 @@ export function ExpiryPredictionCard({
       <div className="card__header">
         <div>
           <h2>Momentum vs Sideways Prediction</h2>
-          <p className="card__subtitle">Bias score from max-pain gap, PCR regime, intraday momentum and range width.</p>
         </div>
       </div>
 
@@ -78,13 +76,6 @@ export function ExpiryPredictionCard({
         ))}
       </ul>
 
-      <FormulaNote
-        label="Formula"
-        formula="Bias score = sign(spot − max pain) + PCR regime (±0.5) + momentum (±1); expected band = spot ± ATM straddle"
-        inputs={`Spot ${formatINR(spot)} · Max pain ${formatINR(maxPainStrike)} · PCR ${pcrValue.toFixed(2)} · Straddle ${formatINR(
-          straddlePremium,
-        )} · S1 ${formatINR(support)} / R1 ${formatINR(resistance)} · Momentum ${momentumPct.toFixed(2)}%`}
-      />
     </section>
   );
 }
