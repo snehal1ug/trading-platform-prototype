@@ -1,6 +1,16 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
+import {
+  fetchAgentSettings,
+  fetchAuditLog,
+  fetchHealth,
+  postKillSwitch,
+  postSessionLock,
+  type ServerAgentSettings,
+  type ServerAuditEntry,
+  type ServerHealth,
+} from "../lib/api";
 import { buildLeaderboard, runSimulatedBacktest } from "../lib/backtest";
 import { classifyBuildup } from "../lib/buildup";
 import {
@@ -174,6 +184,31 @@ function runSuite(): CheckResult[] {
         return "Buy SL above entry rejected";
       },
     },
+    {
+      id: "provenance-labels",
+      name: "Simulated / live provenance labels are explicit",
+      group: "Data honesty",
+      run: () => {
+        const badges = Array.from(document.querySelectorAll<HTMLElement>(".data-badge"));
+        if (!badges.length) throw new Error("no DataBadge provenance labels found in the DOM");
+        const empty = badges.filter((badge) => !(badge.textContent ?? "").trim());
+        if (empty.length) throw new Error(`${empty.length} badge(s) have no label text`);
+        const live = badges.filter((badge) => badge.classList.contains("data-badge--live"));
+        const badLive = live.filter((badge) => !/live/i.test(badge.textContent ?? ""));
+        if (badLive.length) throw new Error("live badge without Live label");
+        return `${badges.length} provenance label(s) present · ${live.length} live · ${badges.length - live.length} simulated/model`;
+      },
+    },
+    {
+      id: "disclaimer",
+      name: "Prototype / not-financial-advice disclaimer visible",
+      group: "Data honesty",
+      run: () => {
+        const text = document.body.innerText.toLowerCase();
+        if (!text.includes("not financial advice")) throw new Error("disclaimer text missing from the page");
+        return "Footer disclaimer present";
+      },
+    },
   ];
 
   return checks.map((check) => {
@@ -215,6 +250,91 @@ export function ValidationPage() {
   const [category, setCategory] = useState<"all" | AuditCategory>("all");
   const [auditQuery, setAuditQuery] = useState("");
 
+  /* ---------- Server health, kill switch, session lock, audit ---------- */
+  const [serverHealth, setServerHealth] = useState<ServerHealth | null>(null);
+  const [serverSettings, setServerSettings] = useState<ServerAgentSettings | null>(null);
+  const [serverAudit, setServerAudit] = useState<ServerAuditEntry[]>([]);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverRefreshing, setServerRefreshing] = useState(false);
+  const [serverBusy, setServerBusy] = useState(false);
+  const [serverNotice, setServerNotice] = useState<string | null>(null);
+
+  const refreshServer = useCallback(async () => {
+    setServerRefreshing(true);
+    setServerError(null);
+    try {
+      const [health, settings, audit] = await Promise.all([
+        fetchHealth(),
+        fetchAgentSettings(),
+        fetchAuditLog({ limit: 200 }),
+      ]);
+      setServerHealth(health);
+      setServerSettings(settings);
+      setServerAudit(audit.entries);
+      // Keep the local UI state aligned with the authoritative server flags.
+      setKillSwitch(settings.killSwitch);
+      setSessionLocked(settings.sessionLocked);
+    } catch (error) {
+      setServerHealth(null);
+      setServerSettings(null);
+      setServerAudit([]);
+      setServerError(error instanceof Error ? error.message : "Backend unavailable.");
+    } finally {
+      setServerRefreshing(false);
+    }
+  }, [setKillSwitch, setSessionLocked]);
+
+  useEffect(() => {
+    void refreshServer();
+  }, [refreshServer]);
+
+  const toggleKillSwitch = async () => {
+    const next = !killSwitch;
+    if (!next) {
+      if (!window.confirm("Release the KILL SWITCH and re-enable the AI agent and paper trading?")) return;
+    } else if (!window.confirm("Activate KILL SWITCH? This stops the AI agent and paper auto-trading immediately.")) {
+      return;
+    }
+    setServerBusy(true);
+    setServerNotice(null);
+    setKillSwitch(next);
+    if (serverHealth) {
+      try {
+        const updated = await postKillSwitch(next);
+        setServerSettings(updated);
+        setServerNotice(`Server kill switch ${updated.killSwitch ? "activated" : "released"}.`);
+        void refreshServer();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Server request failed.";
+        setServerError(`Kill switch saved locally, but the server rejected the change: ${message}`);
+      }
+    } else {
+      setServerNotice("Kill switch saved locally (backend offline — server flag not updated).");
+    }
+    setServerBusy(false);
+  };
+
+  const toggleSessionLock = async () => {
+    const next = !sessionLocked;
+    setServerBusy(true);
+    setServerNotice(null);
+    setSessionLocked(next);
+    if (serverHealth) {
+      try {
+        const updated = await postSessionLock(next);
+        setServerSettings(updated);
+        setServerNotice(`Server session ${updated.sessionLocked ? "locked" : "unlocked"}.`);
+        void refreshServer();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Server request failed.";
+        setServerError(`Session lock saved locally, but the server rejected the change: ${message}`);
+      }
+    } else {
+      setServerNotice("Session lock saved locally (backend offline — server flag not updated).");
+    }
+    setServerBusy(false);
+  };
+
   const passed = results ? results.filter((item) => item.status === "pass").length : 0;
   const failed = results ? results.length - passed : 0;
 
@@ -229,14 +349,26 @@ export function ValidationPage() {
     }, 300);
   };
 
+  const mergedAudit: AuditEntry[] = useMemo(() => {
+    const fromServer: AuditEntry[] = serverAudit.map((entry) => ({
+      id: `srv-${entry.id}`,
+      timestamp: entry.timestamp,
+      actor: entry.actor === "agent" ? "agent" : entry.actor === "system" ? "system" : "user",
+      category: entry.category as AuditCategory,
+      action: entry.action,
+      detail: `${entry.detail} (server)`,
+    }));
+    return [...fromServer, ...auditLog].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  }, [serverAudit, auditLog]);
+
   const categories = useMemo(
-    () => Array.from(new Set(auditLog.map((entry) => entry.category))),
-    [auditLog],
+    () => Array.from(new Set(mergedAudit.map((entry) => entry.category))),
+    [mergedAudit],
   );
 
   const visibleAudit = useMemo(() => {
     const needle = auditQuery.trim().toLowerCase();
-    return auditLog.filter((entry) => {
+    return mergedAudit.filter((entry) => {
       const matchesCategory = category === "all" || entry.category === category;
       const matchesQuery =
         !needle ||
@@ -245,7 +377,7 @@ export function ValidationPage() {
         entry.actor.toLowerCase().includes(needle);
       return matchesCategory && matchesQuery;
     });
-  }, [auditLog, category, auditQuery]);
+  }, [mergedAudit, category, auditQuery]);
 
   const auditColumns: Array<DataColumn<AuditEntry>> = [
     {
@@ -317,10 +449,70 @@ export function ValidationPage() {
         </div>
         <div className="card stat-card">
           <div className="stat-label">Audit entries</div>
-          <div className="stat-value stat-value--sm">{auditLog.length}</div>
-          <div className="stat-hint">Settings, agent, trade, security events</div>
+          <div className="stat-value stat-value--sm">{mergedAudit.length}</div>
+          <div className="stat-hint">{serverAudit.length} server · {auditLog.length} local</div>
         </div>
       </div>
+
+      <section className="card">
+        <div className="card__header">
+          <div>
+            <h2>Backend Health &amp; Enforcement</h2>
+            <p className="card__subtitle">
+              The server enforces kill switch, session lock, paper-only trade writes and audit logging. Local UI state is
+              synced from the server on refresh.
+            </p>
+          </div>
+          <div className="page-header__right">
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void refreshServer()} disabled={serverRefreshing}>
+              {serverRefreshing ? "Checking…" : "Refresh server state"}
+            </button>
+            <DataBadge label={serverHealth ? "Backend connected" : "Backend offline · local only"} />
+          </div>
+        </div>
+        {serverError ? (
+          <div className="empty-state">
+            {serverError} Start the API with <code>npm run server</code> (default http://127.0.0.1:8787) to enforce
+            security controls server-side and show the server audit log.
+          </div>
+        ) : null}
+        {serverHealth ? (
+          <div className="stat-grid stat-grid--four">
+            <div className="stat-card stat-card--bare">
+              <div className="stat-label">API service</div>
+              <div className="stat-value stat-value--sm text-up">{serverHealth.ok ? "Online" : "Degraded"}</div>
+              <div className="stat-hint">{serverHealth.service}</div>
+            </div>
+            <div className="stat-card stat-card--bare">
+              <div className="stat-label">Live orders</div>
+              <div className="stat-value stat-value--sm text-up">
+                {serverHealth.liveOrdersLocked ? "Locked" : "UNLOCKED"}
+              </div>
+              <div className="stat-hint">Paper-only: {String(serverHealth.paperOnly)}</div>
+            </div>
+            <div className="stat-card stat-card--bare">
+              <div className="stat-label">Server kill switch</div>
+              <div className={`stat-value stat-value--sm ${serverSettings?.killSwitch ? "text-down" : "text-up"}`}>
+                {serverSettings?.killSwitch ? "ACTIVE" : "Armed"}
+              </div>
+              <div className="stat-hint">Blocks paper trades (423) and AI chat (423)</div>
+            </div>
+            <div className="stat-card stat-card--bare">
+              <div className="stat-label">Server session</div>
+              <div className={`stat-value stat-value--sm ${serverSettings?.sessionLocked ? "text-down" : ""}`}>
+                {serverSettings?.sessionLocked ? "Locked" : "Unlocked"}
+              </div>
+              <div className="stat-hint">Blocks mutations except unlock + kill-switch on</div>
+            </div>
+          </div>
+        ) : !serverError ? (
+          <div className="skeleton-grid" aria-busy="true">
+            <div className="skeleton-card" />
+            <div className="skeleton-card" />
+          </div>
+        ) : null}
+        {serverNotice ? <p className="form-success">{serverNotice}</p> : null}
+      </section>
 
       <div className="grid-2">
         <section className="card">
@@ -328,8 +520,8 @@ export function ValidationPage() {
             <div>
               <h2>Run-All-Tests</h2>
               <p className="card__subtitle">
-                Executes {results ? results.length : 12} deterministic checks for options math, Greeks, buildup, expiry
-                alerts, backtest engine and risk controls in your browser.
+                Executes {results ? results.length : 14} deterministic checks for options math, Greeks, buildup, expiry
+                alerts, backtest engine, risk controls and simulated/live provenance labels in your browser.
               </p>
             </div>
             <DataBadge />
@@ -387,15 +579,8 @@ export function ValidationPage() {
               <button
                 type="button"
                 className={killSwitch ? "btn-secondary" : "btn-danger"}
-                onClick={() => {
-                  if (killSwitch) {
-                    setKillSwitch(false);
-                  } else if (
-                    window.confirm("Activate KILL SWITCH? This stops the AI agent and paper auto-trading immediately.")
-                  ) {
-                    setKillSwitch(true);
-                  }
-                }}
+                disabled={serverBusy}
+                onClick={() => void toggleKillSwitch()}
               >
                 {killSwitch ? "Release kill switch" : "Activate kill switch"}
               </button>
@@ -405,7 +590,7 @@ export function ValidationPage() {
                 <strong>Session lock</strong>
                 <span>Lock the workspace when you step away from the desk.</span>
               </div>
-              <button type="button" className="btn-secondary" onClick={() => setSessionLocked(!sessionLocked)}>
+              <button type="button" className="btn-secondary" disabled={serverBusy} onClick={() => void toggleSessionLock()}>
                 {sessionLocked ? "Unlock session" : "Lock session"}
               </button>
             </div>
@@ -438,7 +623,8 @@ export function ValidationPage() {
           <div>
             <h2>Audit Log</h2>
             <p className="card__subtitle">
-              Local audit trail of settings, agent, trade, broker, testing and security events (latest 250 kept).
+              Merged server + local audit trail of settings, agent, trade, broker, testing and security events. Server
+              entries are marked “(server)”.
             </p>
           </div>
           <DataBadge />
