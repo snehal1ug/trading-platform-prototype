@@ -889,7 +889,6 @@ plot(ta.ema(close, 20), "EMA 20", color=color.blue)`);
     <div className="page">
       <header className="page-header">
         <div>
-          <div className="eyebrow">AI Agent</div>
           <h1>AI Agent Control Room</h1>
           <p className="page-subtitle">
             Chat control with explain-before-acting approvals, market-structure view, hedging plan, trade-logic

@@ -320,7 +320,6 @@ export function BacktestPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <div className="eyebrow">Testing Build</div>
           <h1>5-Year Backtest Lab</h1>
           <p className="page-subtitle">
             Real Data Vault replay for NIFTY, BANKNIFTY and Full F&amp;O across all strategies with costs, slippage,

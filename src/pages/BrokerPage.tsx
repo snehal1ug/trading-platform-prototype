@@ -199,7 +199,6 @@ export function BrokerPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <div className="eyebrow">Broker Connect</div>
           <h1>Broker Connect</h1>
           <p className="page-subtitle">
             Connect Indian brokers through official OAuth/redirect only. Upstox is the primary read-only live feed and

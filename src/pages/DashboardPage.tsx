@@ -183,7 +183,6 @@ export function DashboardPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <div className="eyebrow">Dashboard</div>
           <h1>Market Dashboard</h1>
           <p className="page-subtitle">
             Indian indices, F&amp;O breadth, sector and global heatmaps, and participant money flow. Every number is

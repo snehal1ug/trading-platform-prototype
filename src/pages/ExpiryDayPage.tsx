@@ -169,7 +169,6 @@ export function ExpiryDayPage() {
     <div className="page">
       <header className="page-header page-header--compact">
         <div>
-          <div className="eyebrow">Expiry Day</div>
           <h1>Expiry Day Desk</h1>
           <p className="page-subtitle">Max pain, momentum, Greeks, and option chain analytics.</p>
         </div>

@@ -250,7 +250,6 @@ export function OIRadarPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <div className="eyebrow">Options Radar</div>
           <h1>Options OI Radar</h1>
           <p className="page-subtitle">
             Buyer and seller buildup radar for {index.name}. Classification uses simulated premium change and OI change

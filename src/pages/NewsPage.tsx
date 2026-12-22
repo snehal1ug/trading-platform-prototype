@@ -40,7 +40,6 @@ export function NewsPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <div className="eyebrow">News &amp; Impact</div>
           <h1>News &amp; Impact</h1>
           <p className="page-subtitle">
             Global and India market headlines with an impact badge for F&amp;O positioning. Headlines are simulated
