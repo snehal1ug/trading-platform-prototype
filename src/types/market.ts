@@ -1,4 +1,9 @@
-export type IndexId = "NIFTY" | "BANKNIFTY" | "FINNIFTY" | "MIDCPNIFTY" | "SENSEX" | "BANKEX";
+/**
+ * Instrument id used by the Expiry Day / Radar desks.
+ * Built-in indices: NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX.
+ * F&O stock symbols (e.g. RELIANCE, TCS) are also valid ids for expiry desks.
+ */
+export type IndexId = string;
 
 export interface MarketIndex {
   id: IndexId;

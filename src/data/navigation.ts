@@ -58,7 +58,7 @@ export const PAGE_META: Record<PageId, { title: string; description: string }> =
   },
   dashboard: {
     title: "Dashboard",
-    description: "Indian and global index cards, sector/global heatmaps, bulls vs bears breadth, top movers and money flow.",
+    description: "Indian and global index cards, sector/global heatmaps, bulls vs bears breadth, top movers, money flow and order blocks.",
   },
   radar: {
     title: "Options Radar",
@@ -78,18 +78,18 @@ export const PAGE_META: Record<PageId, { title: string; description: string }> =
   },
   agent: {
     title: "AI Agent",
-    description: "Agent control room with kill switch and session lock, multi-provider model fallback settings and copyable Pine Script library.",
+    description: "Agent control room with chat approvals, market structure, hedging, logic verification, monitoring, multi-provider fallback and a versioned Pine Library.",
   },
   trading: {
     title: "Paper Trading",
-    description: "Simulated paper order pad with SL-side and risk-% validation, R:R preview, persistent trade logs and realised P&L.",
+    description: "Paper order pad with the full trade-log field set, SL/risk validation, R:R preview, CSV export, AI dedupe and confirm-before-delete.",
   },
   testing: {
     title: "Testing Build",
-    description: "Five-year model-simulated NIFTY/BANKNIFTY/Full F&O backtests with equity curve, strategy leaderboard and saved runs.",
+    description: "Five-year Data Vault replay for NIFTY/BANKNIFTY/Full F&O with costs, walk-forward split, leaderboard, saved runs and a clearly-labelled simulated fallback.",
   },
   validation: {
     title: "Validation Center",
-    description: "In-browser run-all-tests suite, kill switch and session lock controls, searchable audit log and local secret scanning.",
+    description: "In-browser run-all-tests suite, server-synced kill switch and session lock, merged audit log, provenance checks and local secret scanning.",
   },
 };

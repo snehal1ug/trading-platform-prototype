@@ -10,7 +10,7 @@ import { TimeDecaySellerCard } from "../components/expiry/TimeDecaySellerCard";
 import { IndexDropdown } from "../components/market/IndexDropdown";
 import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
-import { INDICES, getExpiries, getIndexById } from "../data/indices";
+import { ALL_INSTRUMENTS, getExpiries, getIndexById } from "../data/indices";
 import { generateOptionChain } from "../data/optionChain";
 import { formatCompact, formatINR, formatSignedPct } from "../lib/format";
 import { maxPain, pcr, pivots, straddleStrangle } from "../lib/optionsMath";
@@ -179,7 +179,7 @@ export function ExpiryDayPage() {
         </div>
         <div className="page-header__right">
           <DataBadge />
-          <IndexDropdown indices={INDICES} selectedId={selectedIndexId} onSelect={setIndex} />
+          <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} />
         </div>
       </header>
 

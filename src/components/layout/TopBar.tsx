@@ -1,8 +1,9 @@
 import { NAV_SECTIONS, PAGE_META } from "../../data/navigation";
+import { postKillSwitch, postSessionLock } from "../../lib/api";
 import { formatINR, formatSignedPct } from "../../lib/format";
 import { useMarketStore } from "../../store/useMarketStore";
 import { useTradingStore } from "../../store/useTradingStore";
-import { INDICES, indexChangePct } from "../../data/indices";
+import { ALL_INSTRUMENTS, getIndexById, indexChangePct } from "../../data/indices";
 import { IndexDropdown } from "../market/IndexDropdown";
 import { DataBadge } from "../system/DataBadge";
 
@@ -18,16 +19,30 @@ export function TopBar() {
   const sessionLocked = useTradingStore((state) => state.sessionLocked);
   const setSessionLocked = useTradingStore((state) => state.setSessionLocked);
 
-  const index = INDICES.find((item) => item.id === selectedIndexId) ?? INDICES[0];
+  const index = getIndexById(selectedIndexId);
   const changePct = indexChangePct(index);
   const meta = PAGE_META[activePage];
 
   const handleKillSwitch = () => {
+    let next: boolean | null = null;
     if (killSwitch) {
-      setKillSwitch(false);
+      if (window.confirm("Release KILL SWITCH and re-enable the AI agent and paper trading?")) next = false;
     } else if (window.confirm("Activate KILL SWITCH? This stops the AI agent and paper auto-trading immediately.")) {
-      setKillSwitch(true);
+      next = true;
     }
+    if (next === null) return;
+    setKillSwitch(next);
+    void postKillSwitch(next).catch(() => {
+      /* Backend offline: local state still toggled. */
+    });
+  };
+
+  const handleSessionLock = () => {
+    const next = !sessionLocked;
+    setSessionLocked(next);
+    void postSessionLock(next).catch(() => {
+      /* Backend offline: local state still toggled. */
+    });
   };
 
   return (
@@ -65,7 +80,7 @@ export function TopBar() {
         <button
           type="button"
           className="icon-button"
-          onClick={() => setSessionLocked(!sessionLocked)}
+          onClick={handleSessionLock}
           aria-label={sessionLocked ? "Unlock session" : "Lock session"}
           title={sessionLocked ? "Unlock session" : "Lock session"}
         >
@@ -73,7 +88,7 @@ export function TopBar() {
         </button>
       </div>
       <div className="topbar__row topbar__row--index">
-        <IndexDropdown indices={INDICES} selectedId={selectedIndexId} onSelect={setIndex} />
+        <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} />
         <div className="topbar__hint">
           {meta.description}
         </div>

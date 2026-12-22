@@ -27,6 +27,7 @@ body,
 
 body {
   margin: 0;
+  overflow-x: hidden;
   background:
     radial-gradient(1100px 520px at 78% -10%, rgba(59, 130, 246, 0.16), transparent 60%),
     radial-gradient(800px 420px at -10% 30%, rgba(16, 185, 129, 0.08), transparent 60%),
@@ -3077,4 +3078,143 @@ code {
 .mini-table th {
   color: var(--muted, #8b9bb6);
   font-weight: 600;
+}
+
+.app-footer {
+  padding: 18px 24px 26px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted, #8b9bb6);
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+  .app-footer {
+    padding: 14px 14px 88px;
+    font-size: 11px;
+  }
+}
+
+/* ---------- Mobile bottom navigation (Issue #7) ---------- */
+
+.mobile-nav {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mobile-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    background: rgba(9, 16, 30, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--card-border);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
+  }
+
+  .mobile-nav__item {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .mobile-nav__item span:first-child {
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .mobile-nav__item--active {
+    color: var(--accent);
+    background: rgba(96, 165, 250, 0.12);
+  }
+
+  .page-content {
+    padding-bottom: 96px;
+  }
+
+  .app-footer {
+    padding-bottom: 96px;
+  }
+}
+
+@media (max-width: 680px) {
+  .provider-form,
+  .radar-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .chat-form input,
+  .chat-form button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .modal__actions {
+    flex-wrap: wrap;
+  }
+
+  .modal__actions .btn-primary,
+  .modal__actions .btn-secondary,
+  .modal__actions .btn-danger {
+    min-height: 44px;
+  }
+
+  .pine-code {
+    max-width: 100%;
+    overflow-x: auto;
+    font-size: 11px;
+  }
+
+  .page-header h1 {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  .card {
+    padding: 14px;
+  }
+}
+
+.index-dropdown__search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px;
+  background: var(--bg-elevated, #0d1628);
+  border-bottom: 1px solid var(--card-border);
+}
+.index-dropdown__search input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+}
+.index-dropdown__menu {
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
 }

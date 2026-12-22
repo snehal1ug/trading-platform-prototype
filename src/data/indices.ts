@@ -1,4 +1,5 @@
 import type { ExpiryOption, IndexId, MarketIndex } from "../types/market";
+import { FNO_STOCKS } from "./fnoStocks";
 
 /**
  * Simulated index quotes for the prototype. Replace with the live
@@ -73,9 +74,48 @@ export const INDICES: MarketIndex[] = [
   },
 ];
 
+function stockStrikeStep(price: number): number {
+  if (price > 5000) return 100;
+  if (price > 2000) return 50;
+  if (price > 1000) return 20;
+  if (price > 500) return 10;
+  return 5;
+}
+
+function stockLotSize(price: number): number {
+  if (price > 5000) return 10;
+  if (price > 2000) return 25;
+  if (price > 1000) return 40;
+  if (price > 500) return 75;
+  if (price > 200) return 150;
+  if (price > 100) return 300;
+  return 500;
+}
+
+/**
+ * F&O stocks exposed as expiry-desk instruments. Quotes are simulated and
+ * lot size / strike step are deterministic approximations for practice.
+ */
+export const STOCK_INDICES: MarketIndex[] = FNO_STOCKS.map((stock) => ({
+  id: stock.symbol,
+  name: `${stock.symbol} · ${stock.name}`,
+  shortName: stock.symbol,
+  exchange: "NSE",
+  lotSize: stockLotSize(stock.ltp),
+  strikeStep: stockStrikeStep(stock.ltp),
+  spot: stock.ltp,
+  previousClose: stock.previousClose,
+  expiryWeekday: 2,
+}));
+
+/** Full expiry-desk universe: 6 indices + all ~218 F&O stocks. */
+export const ALL_INSTRUMENTS: MarketIndex[] = [...INDICES, ...STOCK_INDICES];
+
+const INSTRUMENT_MAP = new Map(ALL_INSTRUMENTS.map((item) => [item.id, item]));
+
 export function getIndexById(id: IndexId): MarketIndex {
-  const found = INDICES.find((index) => index.id === id);
-  if (!found) throw new Error(`Unknown index: ${id}`);
+  const found = INSTRUMENT_MAP.get(id);
+  if (!found) throw new Error(`Unknown index or F&O instrument: ${id}`);
   return found;
 }
 

@@ -12,6 +12,15 @@ import { ValidationPage } from "./pages/ValidationPage";
 import { OIRadarPage } from "./pages/OIRadarPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { useMarketStore } from "./store/useMarketStore";
+import type { PageId } from "./data/navigation";
+
+const MOBILE_NAV: Array<{ id: PageId; label: string; icon: string }> = [
+  { id: "expiry", label: "Expiry", icon: "⚡" },
+  { id: "dashboard", label: "Dash", icon: "▦" },
+  { id: "radar", label: "Radar", icon: "◎" },
+  { id: "trading", label: "Paper", icon: "▤" },
+  { id: "agent", label: "Agent", icon: "✦" },
+];
 
 export default function App() {
   const activePage = useMarketStore((state) => state.activePage);
@@ -60,6 +69,33 @@ export default function App() {
             <PlaceholderPage page={activePage} onOpenExpiry={() => setPage("expiry")} />
           )}
         </main>
+
+        <nav className="mobile-nav" aria-label="Mobile primary navigation">
+          {MOBILE_NAV.map((item) => {
+            const active = item.id === activePage;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`mobile-nav__item${active ? " mobile-nav__item--active" : ""}`}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setPage(item.id)}
+              >
+                <span aria-hidden="true">{item.icon}</span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+          <button type="button" className="mobile-nav__item" onClick={() => setSidebarOpen(true)}>
+            <span aria-hidden="true">☰</span>
+            <span>More</span>
+          </button>
+        </nav>
+
+        <footer className="app-footer">
+          Prototype · Paper trading only · Live orders locked · Simulated data unless labelled live · Not financial
+          advice
+        </footer>
       </div>
     </div>
   );

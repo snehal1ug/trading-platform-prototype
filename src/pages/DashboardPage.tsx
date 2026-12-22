@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { DataBadge } from "../components/system/DataBadge";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
 import { FormulaNote } from "../components/system/FormulaNote";
-import { INDICES, getExpiries, indexChangePct } from "../data/indices";
+import { INDICES, getExpiries, getIndexById, indexChangePct } from "../data/indices";
 import { FNO_STOCKS } from "../data/fnoStocks";
 import { GLOBAL_INDICES, MONEY_FLOW } from "../data/market";
 import { formatCompact, formatINR, formatSignedPct } from "../lib/format";
@@ -22,9 +22,22 @@ function formatCr(value: number): string {
   return `${sign}₹${Math.abs(value).toFixed(1)} Cr`;
 }
 
+interface OrderBlockRow {
+  key: string;
+  instrument: string;
+  kind: "Bullish OB" | "Bearish OB";
+  zoneLow: number;
+  zoneHigh: number;
+  strength: number;
+  status: "Fresh" | "Tested" | "Mitigated";
+  ltp: number;
+  distancePct: number;
+}
+
 export function DashboardPage() {
   const setPage = useMarketStore((state) => state.setPage);
   const setIndex = useMarketStore((state) => state.setIndex);
+  const selectedIndexId = useMarketStore((state) => state.selectedIndexId);
 
   const breadth = useMemo(() => {
     const bulls = FNO_STOCKS.filter((stock) => stock.changePct > 0).length;
@@ -79,6 +92,87 @@ export function DashboardPage() {
       key: "options",
       label: "Options (₹ Cr)",
       render: (row) => <span className={row.options >= 0 ? "text-up" : "text-down"}>{formatCr(row.options)}</span>,
+    },
+  ];
+
+  const orderBlocks = useMemo<OrderBlockRow[]>(() => {
+    const rows: OrderBlockRow[] = [];
+    const pushBlock = (
+      instrument: string,
+      ltp: number,
+      changePct: number,
+      seed: number,
+      oiChangePct: number,
+    ) => {
+      const bullish = changePct >= 0;
+      const width = ltp * 0.006;
+      const mid = bullish ? ltp - width * 0.6 : ltp + width * 0.6;
+      const zoneLow = Number((mid - width / 2).toFixed(2));
+      const zoneHigh = Number((mid + width / 2).toFixed(2));
+      const strength = Math.max(45, Math.min(96, Math.round(58 + Math.abs(changePct) * 9 + (seed % 17))));
+      const status: OrderBlockRow["status"] = Math.abs(oiChangePct) > 3 ? "Fresh" : Math.abs(changePct) > 1.5 ? "Tested" : "Mitigated";
+      const zoneMid = (zoneLow + zoneHigh) / 2;
+      rows.push({
+        key: `${instrument}-${bullish ? "bull" : "bear"}`,
+        instrument,
+        kind: bullish ? "Bullish OB" : "Bearish OB",
+        zoneLow,
+        zoneHigh,
+        strength,
+        status,
+        ltp,
+        distancePct: ((ltp - zoneMid) / zoneMid) * 100,
+      });
+    };
+    const index = getIndexById(selectedIndexId);
+    const indexChange = indexChangePct(index);
+    pushBlock(index.name, index.spot, indexChange, Math.round(index.spot) % 13, indexChange * 4);
+    for (const stock of topMovers.slice(0, 7)) {
+      pushBlock(stock.symbol, stock.ltp, stock.changePct, stock.volume % 17, stock.oiChangePct);
+    }
+    return rows;
+  }, [selectedIndexId, topMovers]);
+
+  const orderBlockColumns: Array<DataColumn<OrderBlockRow>> = [
+    {
+      key: "instrument",
+      label: "Instrument",
+      align: "left",
+      render: (row) => (
+        <span className="fno-symbol">
+          <strong>{row.instrument}</strong>
+          <span>LTP {formatINR(row.ltp)}</span>
+        </span>
+      ),
+    },
+    {
+      key: "kind",
+      label: "Block",
+      render: (row) => (
+        <span className={`pill ${row.kind === "Bullish OB" ? "pill--up" : "pill--down"}`}>{row.kind}</span>
+      ),
+    },
+    {
+      key: "zone",
+      label: "Zone (low – high)",
+      render: (row) => `${formatINR(row.zoneLow)} – ${formatINR(row.zoneHigh)}`,
+    },
+    { key: "strength", label: "Strength", render: (row) => `${row.strength}/100` },
+    {
+      key: "status",
+      label: "Status",
+      render: (row) => (
+        <span className={`pill ${row.status === "Fresh" ? "pill--info" : row.status === "Tested" ? "pill--warn" : "pill--neutral"}`}>
+          {row.status}
+        </span>
+      ),
+    },
+    {
+      key: "distance",
+      label: "LTP vs zone",
+      render: (row) => (
+        <span className={row.distancePct >= 0 ? "text-up" : "text-down"}>{formatSignedPct(row.distancePct)}</span>
+      ),
     },
   ];
 
@@ -284,6 +378,35 @@ export function DashboardPage() {
           </p>
         </section>
       </div>
+
+      <section className="card">
+        <div className="card__header">
+          <div>
+            <h2>Order Blocks</h2>
+            <p className="card__subtitle">
+              Simulated supply/demand zones for {getIndexById(selectedIndexId).name} and the most active F&amp;O movers.
+              Bullish OB = last demand zone before an up-move; Bearish OB = last supply zone before a down-move.
+            </p>
+          </div>
+          <DataBadge />
+        </div>
+        <DataTable
+          columns={orderBlockColumns}
+          rows={orderBlocks}
+          rowKey={(row) => row.key}
+          minWidth={760}
+          ariaLabel="Simulated order blocks"
+        />
+        <FormulaNote
+          label="Order block inputs"
+          formula="Zone midpoint = LTP − 0.6×width (bullish) or LTP + 0.6×width (bearish), width = 0.6% of LTP · Strength = 58 + |change%|×9 + deterministic seed term (clamped 45–96) · Status: Fresh if |OI Δ%| > 3, Tested if |change%| > 1.5, else Mitigated"
+          inputs={`Selected index ${getIndexById(selectedIndexId).name} spot ${formatINR(getIndexById(selectedIndexId).spot)} · ${topMovers.slice(0, 7).map((s) => s.symbol).join(", ")}`}
+        />
+        <p className="card__footnote">
+          Simulated structure zones for practice only — derived deterministically from the simulated quote set, not from
+          real order-book or tick data.
+        </p>
+      </section>
     </div>
   );
 }

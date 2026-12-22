@@ -11,8 +11,19 @@ interface IndexDropdownProps {
 
 export function IndexDropdown({ indices, selectedId, onSelect, disabled = false }: IndexDropdownProps) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement | null>(null);
   const selected = indices.find((index) => index.id === selectedId) ?? indices[0];
+  const needle = query.trim().toLowerCase();
+  const filtered = needle
+    ? indices.filter(
+        (index) =>
+          index.id.toLowerCase().includes(needle) ||
+          index.name.toLowerCase().includes(needle) ||
+          index.shortName.toLowerCase().includes(needle),
+      )
+    : indices;
+  const visible = filtered.slice(0, 80);
 
   useEffect(() => {
     if (!open) return;
@@ -66,8 +77,18 @@ export function IndexDropdown({ indices, selectedId, onSelect, disabled = false 
       </button>
 
       {open ? (
-        <ul className="index-dropdown__menu" role="listbox" aria-label="Select index">
-          {indices.map((index) => {
+        <ul className="index-dropdown__menu" role="listbox" aria-label="Select index or F&O stock">
+          <li className="index-dropdown__search" role="none">
+            <input
+              type="search"
+              value={query}
+              placeholder={`Search ${indices.length} indices & F&O stocks…`}
+              aria-label="Search instruments"
+              onChange={(event) => setQuery(event.target.value)}
+              onClick={(event) => event.stopPropagation()}
+            />
+          </li>
+          {visible.map((index) => {
             const isSelected = index.id === selected.id;
             const idxChangePct = index.previousClose
               ? ((index.spot - index.previousClose) / index.previousClose) * 100
@@ -100,8 +121,18 @@ export function IndexDropdown({ indices, selectedId, onSelect, disabled = false 
               </li>
             );
           })}
+          {!visible.length ? (
+            <li className="index-dropdown__foot" role="none">
+              No instrument matches “{query}”.
+            </li>
+          ) : null}
+          {filtered.length > visible.length ? (
+            <li className="index-dropdown__foot" role="none">
+              Showing {visible.length} of {filtered.length} — type to narrow the list.
+            </li>
+          ) : null}
           <li className="index-dropdown__foot" aria-hidden="true">
-            Simulated quotes · replaces with live feed later
+            {indices.length} instruments · simulated quotes · replaces with live feed later
           </li>
         </ul>
       ) : null}

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { IndexDropdown } from "../components/market/IndexDropdown";
 import { DataBadge } from "../components/system/DataBadge";
+import { DataTable, type DataColumn } from "../components/system/DataTable";
 import { FormulaNote } from "../components/system/FormulaNote";
 import { Tabs } from "../components/system/Tabs";
-import { INDICES, getExpiries, getIndexById } from "../data/indices";
+import { ALL_INSTRUMENTS, getExpiries, getIndexById } from "../data/indices";
 import { generateOptionChain } from "../data/optionChain";
 import { BUILDUP_META, classifyOptionBuildup, type BuildupType } from "../lib/buildup";
 import { formatCompact, formatINR, formatSignedPct } from "../lib/format";
-import { oiWalls, pcr } from "../lib/optionsMath";
+import { atmStrike, maxPain, oiWalls, pcr, riskReward } from "../lib/optionsMath";
 import { useMarketStore } from "../store/useMarketStore";
 import type { OptionChain } from "../types/options";
 
@@ -104,6 +105,118 @@ export function OIRadarPage() {
     };
   }, [chain, index.spot]);
 
+  const smartStrike = useMemo(() => {
+    if (!chain.length || !summary) return null;
+    const maxPainStrike = maxPain(chain);
+    const atm = atmStrike(chain, index.spot);
+    const pcrValue = summary.pcrValue;
+    const bias = pcrValue > 1.15 ? "Bullish" : pcrValue < 0.85 ? "Bearish" : "Range";
+    const step = index.strikeStep;
+    const buyerSide: "CE" | "PE" = bias === "Bearish" ? "PE" : "CE";
+    const sellerSide: "CE" | "PE" = bias === "Bullish" ? "PE" : "CE";
+    const strike =
+      view === "buyer"
+        ? bias === "Bullish"
+          ? atm + step
+          : bias === "Bearish"
+            ? atm - step
+            : atm
+        : bias === "Bullish"
+          ? Math.max(atm + step, summary.walls.callWalls[0]?.strike ?? atm + step)
+          : bias === "Bearish"
+            ? Math.min(atm - step, summary.walls.putWalls[0]?.strike ?? atm - step)
+            : atm;
+    const row = chain.find((item) => item.strike === strike) ?? chain.reduce((best, item) =>
+      Math.abs(item.strike - index.spot) < Math.abs(best.strike - index.spot) ? item : best,
+    );
+    const side: "CE" | "PE" = view === "buyer" ? buyerSide : sellerSide;
+    const ltp = side === "CE" ? row.callLTP : row.putLTP;
+    const stop = Number((ltp * (view === "buyer" ? 0.6 : 1.5)).toFixed(2));
+    const target = Number((ltp * (view === "buyer" ? 1.8 : 1.25)).toFixed(2));
+    const rr = riskReward(ltp, stop, target);
+    const biasReason =
+      bias === "Bullish"
+        ? `PCR ${pcrValue.toFixed(2)} > 1.15 (put writers dominant)`
+        : bias === "Bearish"
+          ? `PCR ${pcrValue.toFixed(2)} < 0.85 (call writers dominant)`
+          : `PCR ${pcrValue.toFixed(2)} in 0.85–1.15 (range)`;
+    const reason =
+      view === "buyer"
+        ? `${bias} bias: ${biasReason}. Buy ${side} ${strike} on a retest with spot ${formatINR(index.spot)} vs max pain ${formatINR(maxPainStrike)}; invalidation below the zone.`
+        : `${bias} bias: ${biasReason}. Sell ${side} ${strike} into the OI wall with max pain ${formatINR(maxPainStrike)} as the pin target; exit on a 15m close beyond the wall.`;
+    return {
+      view,
+      bias,
+      side,
+      strike,
+      ltp,
+      stop,
+      target,
+      rr: rr.rr,
+      winRateNeeded: rr.winRateNeeded,
+      maxPainStrike,
+      atm,
+      reason,
+      inputs: `View ${view} · spot ${formatINR(index.spot)} · ATM ${formatINR(atm)} · max pain ${formatINR(maxPainStrike)} · PCR ${pcrValue.toFixed(2)} · call wall ${formatINR(summary.walls.callWalls[0]?.strike ?? 0)} · put wall ${formatINR(summary.walls.putWalls[0]?.strike ?? 0)} · LTP ${formatINR(ltp)}`,
+    };
+  }, [chain, summary, index.spot, index.strikeStep, view]);
+
+  type ChainTableRow = { strike: number; ce?: RadarRow; pe?: RadarRow };
+  const buildupCell = (side?: RadarRow) =>
+    side ? (
+      <span
+        className="pill"
+        style={{
+          background: `${BUILDUP_META[side.buildup].color}22`,
+          color: BUILDUP_META[side.buildup].color,
+          border: `1px solid ${BUILDUP_META[side.buildup].color}55`,
+        }}
+      >
+        {side.buildup}
+      </span>
+    ) : (
+      "—"
+    );
+  const chainColumns: Array<DataColumn<ChainTableRow>> = [
+    {
+      key: "strike",
+      label: "Strike",
+      align: "left",
+      render: (row) => (
+        <span className="fno-symbol">
+          <strong>{formatINR(row.strike)}</strong>
+          <span>{Math.abs(row.strike - index.spot) <= index.strikeStep / 2 ? "ATM" : row.strike < index.spot ? "ITM PE / OTM CE" : "OTM PE / ITM CE"}</span>
+        </span>
+      ),
+    },
+    { key: "ceLtp", label: "CE LTP", render: (row) => (row.ce ? formatINR(row.ce.ltp) : "—") },
+    {
+      key: "ceChg",
+      label: "CE Δ%",
+      render: (row) => (row.ce ? <span className={row.ce.changePct >= 0 ? "text-up" : "text-down"}>{formatSignedPct(row.ce.changePct)}</span> : "—"),
+    },
+    { key: "ceOi", label: "CE OI", render: (row) => (row.ce ? formatCompact(row.ce.oi) : "—") },
+    {
+      key: "ceOiChg",
+      label: "CE OI Δ%",
+      render: (row) => (row.ce ? <span className={row.ce.oiChangePct >= 0 ? "text-up" : "text-down"}>{formatSignedPct(row.ce.oiChangePct)}</span> : "—"),
+    },
+    { key: "ceBuildup", label: "CE Buildup", render: (row) => buildupCell(row.ce) },
+    { key: "peLtp", label: "PE LTP", render: (row) => (row.pe ? formatINR(row.pe.ltp) : "—") },
+    {
+      key: "peChg",
+      label: "PE Δ%",
+      render: (row) => (row.pe ? <span className={row.pe.changePct >= 0 ? "text-up" : "text-down"}>{formatSignedPct(row.pe.changePct)}</span> : "—"),
+    },
+    { key: "peOi", label: "PE OI", render: (row) => (row.pe ? formatCompact(row.pe.oi) : "—") },
+    {
+      key: "peOiChg",
+      label: "PE OI Δ%",
+      render: (row) => (row.pe ? <span className={row.pe.oiChangePct >= 0 ? "text-up" : "text-down"}>{formatSignedPct(row.pe.oiChangePct)}</span> : "—"),
+    },
+    { key: "peBuildup", label: "PE Buildup", render: (row) => buildupCell(row.pe) },
+  ];
+
   const visibleRows = useMemo(() => {
     if (!summary) return [];
     const viewTypes = view === "buyer" ? BUYER_TYPES : SELLER_TYPES;
@@ -145,7 +258,7 @@ export function OIRadarPage() {
         </div>
         <div className="page-header__right">
           <DataBadge />
-          <IndexDropdown indices={INDICES} selectedId={selectedIndexId} onSelect={setIndex} />
+          <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} />
         </div>
       </header>
 
@@ -306,6 +419,64 @@ export function OIRadarPage() {
           <section className="card">
             <div className="card__header">
               <div>
+                <h2>Smart Strike</h2>
+                <p className="card__subtitle">
+                  Suggested strike for the active {view} view from PCR bias, max pain, OI walls and the ATM strike.
+                  Simulated chain inputs; educational only.
+                </p>
+              </div>
+              <DataBadge />
+            </div>
+            {smartStrike ? (
+              <>
+                <div className="stat-grid stat-grid--four">
+                  <div className="stat-card stat-card--bare">
+                    <div className="stat-label">Smart strike ({smartStrike.view})</div>
+                    <div className="stat-value stat-value--sm">
+                      {smartStrike.strike} {smartStrike.side}
+                    </div>
+                    <div className="stat-hint">
+                      {smartStrike.bias} bias · LTP {formatINR(smartStrike.ltp)}
+                    </div>
+                  </div>
+                  <div className="stat-card stat-card--bare">
+                    <div className="stat-label">Stop loss</div>
+                    <div className="stat-value stat-value--sm text-down">{formatINR(smartStrike.stop)}</div>
+                    <div className="stat-hint">Premium stop</div>
+                  </div>
+                  <div className="stat-card stat-card--bare">
+                    <div className="stat-label">Target</div>
+                    <div className="stat-value stat-value--sm text-up">{formatINR(smartStrike.target)}</div>
+                    <div className="stat-hint">Premium target</div>
+                  </div>
+                  <div className="stat-card stat-card--bare">
+                    <div className="stat-label">R:R</div>
+                    <div className="stat-value stat-value--sm">{smartStrike.rr.toFixed(2)}</div>
+                    <div className="stat-hint">Win rate needed {smartStrike.winRateNeeded.toFixed(1)}%</div>
+                  </div>
+                </div>
+                <ul className="reason-list">
+                  <li>{smartStrike.reason}</li>
+                  <li>
+                    Max pain {formatINR(smartStrike.maxPainStrike)} · ATM {formatINR(smartStrike.atm)} · top call wall{" "}
+                    {formatINR(summary.walls.callWalls[0]?.strike ?? 0)} · top put wall{" "}
+                    {formatINR(summary.walls.putWalls[0]?.strike ?? 0)}
+                  </li>
+                </ul>
+                <FormulaNote
+                  label="Smart Strike inputs"
+                  formula="Bias = PCR > 1.15 Bullish / PCR < 0.85 Bearish / else Range · buyer strike = ATM ± 1 step in bias direction · seller strike = nearest OI wall · premium SL 40% (buyer) or 50% (seller) · target 80% (buyer) or 25% (seller)"
+                  inputs={smartStrike.inputs}
+                />
+              </>
+            ) : (
+              <div className="empty-state">No chain data to compute a Smart Strike.</div>
+            )}
+          </section>
+
+          <section className="card">
+            <div className="card__header">
+              <div>
                 <h2>Strike Radar</h2>
                 <p className="card__subtitle">
                   Background colour follows the buildup regime. Switch views to see where buyers or writers are active.
@@ -426,6 +597,31 @@ export function OIRadarPage() {
                 switch to the other view.
               </div>
             )}
+          </section>
+
+          <section className="card">
+            <div className="card__header">
+              <div>
+                <h2>Full Option Chain · {index.name}</h2>
+                <p className="card__subtitle">
+                  Every strike with call and put LTP, OI, OI change and buildup classification. Row colours follow the
+                  buildup regime.
+                </p>
+              </div>
+              <DataBadge />
+            </div>
+            <DataTable
+              columns={chainColumns}
+              rows={chain.map((row) => {
+                const ce = summary.rows.find((item) => item.strike === row.strike && item.side === "CE");
+                const pe = summary.rows.find((item) => item.strike === row.strike && item.side === "PE");
+                return { strike: row.strike, ce, pe };
+              })}
+              rowKey={(row) => String(row.strike)}
+              rowClassName={(row) => (Math.abs(row.strike - index.spot) <= index.strikeStep / 2 ? "row-atm" : "")}
+              minWidth={1120}
+              ariaLabel="Full option chain"
+            />
           </section>
         </>
       ) : null}
