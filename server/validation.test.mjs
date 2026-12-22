@@ -52,6 +52,38 @@ describe("trade validation", () => {
     expect(() => validateTradeInput({ ...validTrade, apiKey: "x" })).toThrow(/must not contain API keys/);
   });
 
+  it("accepts the full extended trade-log field set", () => {
+    const trade = validateTradeInput({
+      ...validTrade,
+      target2: 120,
+      target3: 130,
+      tightSl: 97,
+      trailingSl: 102,
+      trigger: "Retest VWAP",
+      warning: "Theta decay",
+      planA: "Book 50% at T1",
+      planB: "Exit on SL",
+      ifPlan: "Flip below S1",
+      takeaway: "Trail worked",
+      logicalEntry: "Above max pain",
+      dedupeKey: "NIFTY|15m|Buy|100|max pain bounce",
+    });
+    expect(trade.target2).toBe(120);
+    expect(trade.target3).toBe(130);
+    expect(trade.tightSl).toBe(97);
+    expect(trade.trailingSl).toBe(102);
+    expect(trade.trigger).toBe("Retest VWAP");
+    expect(trade.warning).toBe("Theta decay");
+    expect(trade.planA).toBe("Book 50% at T1");
+    expect(trade.planB).toBe("Exit on SL");
+    expect(trade.ifPlan).toBe("Flip below S1");
+    expect(trade.takeaway).toBe("Trail worked");
+    expect(trade.logicalEntry).toBe("Above max pain");
+    expect(trade.rr).toBe(2.5);
+    expect(trade.dedupeKey).toBe("NIFTY|15m|Buy|100|max pain bounce");
+    expect(validateCloseInput({ exitPrice: 120, exitReason: "Target hit" }).exitReason).toBe("Target hit");
+  });
+
   it("validates close price and computes P&L by side", () => {
     expect(validateCloseInput({ exitPrice: 120 }).exitPrice).toBe(120);
     expect(() => validateCloseInput({ exitPrice: 0 })).toThrow();

@@ -9,6 +9,8 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { DEFAULT_DB_PATH, migrate, openDatabase } from "./db.mjs";
 import { vaultStatus } from "./vault.mjs";
+import { AiProxyError, chatWithFallback, fetchProviderModels } from "./ai.mjs";
+import { runRealBacktest } from "./backtest.mjs";
 import {
   ConnectorError,
   buildUpstoxOAuthUrl,
@@ -292,8 +294,9 @@ async function handleRequest(db, req, res, url) {
       result = db
         .prepare(
           `INSERT INTO trade_logs
-            (source, symbol, timeframe, side, qty, entry_price, stop_loss, take_profit, setup_name, setup_view, logic, note, status, dedupe_key)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`,
+            (source, symbol, timeframe, side, qty, entry_price, stop_loss, take_profit, target2, target3, tight_sl, trailing_sl, rr,
+             setup_name, setup_view, logic, note, trigger, warning, plan_a, plan_b, if_plan, takeaway, logical_entry, status, dedupe_key)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`,
         )
         .run(
           trade.source,
@@ -304,10 +307,22 @@ async function handleRequest(db, req, res, url) {
           trade.entryPrice,
           trade.stopLoss,
           trade.takeProfit,
+          trade.target2,
+          trade.target3,
+          trade.tightSl,
+          trade.trailingSl,
+          trade.rr,
           trade.setupName,
           trade.setupView,
           trade.logic,
           trade.note,
+          trade.trigger,
+          trade.warning,
+          trade.planA,
+          trade.planB,
+          trade.ifPlan,
+          trade.takeaway,
+          trade.logicalEntry,
           trade.dedupeKey,
         );
     } catch (error) {
@@ -335,7 +350,7 @@ async function handleRequest(db, req, res, url) {
     const existing = db.prepare("SELECT * FROM trade_logs WHERE id = ?").get(id);
     if (!existing) throw Object.assign(new Error("Trade not found."), { status: 404 });
     if (existing.status === "closed") throw Object.assign(new Error("Trade is already closed."), { status: 409 });
-    const { exitPrice } = validateCloseInput(await readJsonBody(req));
+    const { exitPrice, exitReason } = validateCloseInput(await readJsonBody(req));
     const pnl = computePnl({
       side: existing.side,
       entryPrice: existing.entry_price,
@@ -343,9 +358,14 @@ async function handleRequest(db, req, res, url) {
       qty: existing.qty,
     });
     db.prepare(
-      "UPDATE trade_logs SET status = 'closed', exit_price = ?, pnl = ? WHERE id = ?",
-    ).run(exitPrice, pnl, id);
-    logAudit(db, "trade", "Paper trade closed", `#${id} ${existing.side} ${existing.symbol} exit ${exitPrice} → P&L ₹${pnl.toFixed(2)}.`);
+      "UPDATE trade_logs SET status = 'closed', exit_price = ?, pnl = ?, exit_reason = ? WHERE id = ?",
+    ).run(exitPrice, pnl, exitReason, id);
+    logAudit(
+      db,
+      "trade",
+      "Paper trade closed",
+      `#${id} ${existing.side} ${existing.symbol} exit ${exitPrice} → P&L ₹${pnl.toFixed(2)}${exitReason ? ` · reason: ${exitReason}` : ""}.`,
+    );
     const row = db.prepare("SELECT * FROM trade_logs WHERE id = ?").get(id);
     sendJson(res, 200, { trade: mapTradeRow(row) });
     return;
@@ -550,6 +570,98 @@ async function handleRequest(db, req, res, url) {
       sendJson(res, 200, result);
     } catch (error) {
       if (error instanceof ConnectorError) {
+        sendJson(res, error.status || 502, { error: error.message, attempts: error.attempts ?? [] });
+        return;
+      }
+      throw error;
+    }
+    return;
+  }
+
+  /* ---------- Real Data Vault backtest ---------- */
+
+  if (path === "/api/backtest/run" && method === "POST") {
+    const body = await readJsonBody(req);
+    const instrument = String(body.instrument ?? "NIFTY");
+    const strategyId = String(body.strategyId ?? "all");
+    const years = Number(body.years ?? 5);
+    const startEquity = Number(body.startEquity ?? 1_000_000);
+    const brokeragePerTrade = Number(body.brokeragePerTrade ?? 50);
+    const slippageBps = Number(body.slippageBps ?? 5);
+    if (!Number.isFinite(years) || years < 1 || years > 10) throw new ValidationError("years must be between 1 and 10.");
+    if (!Number.isFinite(startEquity) || startEquity < 10_000) throw new ValidationError("startEquity must be at least 10000.");
+    if (!Number.isFinite(brokeragePerTrade) || brokeragePerTrade < 0 || brokeragePerTrade > 10_000) {
+      throw new ValidationError("brokeragePerTrade must be between 0 and 10000.");
+    }
+    if (!Number.isFinite(slippageBps) || slippageBps < 0 || slippageBps > 500) {
+      throw new ValidationError("slippageBps must be between 0 and 500.");
+    }
+    try {
+      const result = runRealBacktest(db, {
+        instrument,
+        strategyId,
+        years,
+        startEquity,
+        brokeragePerTrade,
+        slippageBps,
+      });
+      logAudit(
+        db,
+        "testing",
+        result.realData ? "Real Data Vault backtest run" : "Backtest requested without vault data",
+        `${instrument} · ${strategyId} · ${result.bars} session(s) · ${result.realData ? `source: ${result.dataSource}` : "no results generated"}.`,
+      );
+      sendJson(res, 200, result);
+    } catch (error) {
+      throw new ValidationError(error instanceof Error ? error.message : "Backtest failed.");
+    }
+    return;
+  }
+
+  /* ---------- AI provider proxy (keys session-only via X-Provider-Key) ---------- */
+
+  if (path === "/api/ai/models" && method === "POST") {
+    const body = await readJsonBody(req);
+    const apiKey = req.headers["x-provider-key"] ? String(req.headers["x-provider-key"]) : "";
+    try {
+      const result = await fetchProviderModels({ baseUrl: body.baseUrl, apiKey, timeoutMs: 12000 });
+      logAudit(db, "settings", "Provider /models fetched", `${result.count} model(s) discovered from ${body.baseUrl}. Key not stored or logged.`);
+      sendJson(res, 200, result);
+    } catch (error) {
+      if (error instanceof AiProxyError) {
+        sendJson(res, error.status || 502, { error: error.message });
+        return;
+      }
+      throw error;
+    }
+    return;
+  }
+
+  if (path === "/api/ai/chat" && method === "POST") {
+    const body = await readJsonBody(req);
+    const apiKey = req.headers["x-provider-key"] ? String(req.headers["x-provider-key"]) : "";
+    if (isKillSwitchActive(db)) {
+      throw Object.assign(new Error("Kill switch is active. AI chat and agent actions are blocked."), { status: 423 });
+    }
+    try {
+      const result = await chatWithFallback({
+        baseUrl: body.baseUrl,
+        apiKey,
+        model: body.model,
+        fallbackModels: Array.isArray(body.fallbackModels) ? body.fallbackModels : [],
+        messages: body.messages,
+        maxTokens: body.maxTokens,
+        timeoutMs: 25000,
+      });
+      logAudit(
+        db,
+        "agent",
+        "AI chat completion",
+        `Model used: ${result.modelUsed}${result.attempts.length > 1 ? ` after ${result.attempts.length - 1} fallback attempt(s)` : ""}. Key not stored or logged.`,
+      );
+      sendJson(res, 200, result);
+    } catch (error) {
+      if (error instanceof AiProxyError) {
         sendJson(res, error.status || 502, { error: error.message, attempts: error.attempts ?? [] });
         return;
       }

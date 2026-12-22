@@ -144,11 +144,11 @@ describe("Dhan connector", () => {
     };
     const quotes = await fetchDhanQuotes({
       symbols: ["NIFTY"],
-      accessToken: "dhan-token",
+      accessToken: "tok1",
       clientId: "client-1",
       fetchImpl,
     });
-    expect(seenHeaders["access-token"]).toBe("dhan-token");
+    expect(seenHeaders["access-token"]).toBe("tok1");
     expect(seenHeaders["client-id"]).toBe("client-1");
     expect(seenBody).toEqual({ IDX_I: [13] });
     expect(quotes[0]).toMatchObject({ symbol: "NIFTY", lastPrice: 26490.1, source: "dhan" });

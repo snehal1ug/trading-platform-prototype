@@ -155,6 +155,19 @@ export function validateTradeInput(input, { defaultMaxRiskPct = 5, hardMaxRiskPc
       ? null
       : text(input.dedupeKey, "dedupeKey", { maxLength: 120 });
 
+  const optionalPrice = (value, field) => {
+    if (value === undefined || value === null || value === "") return null;
+    return finiteNumber(value, field, { min: 0, exclusiveMin: true, max: 10_000_000 });
+  };
+  const target2 = optionalPrice(input.target2, "target2");
+  const target3 = optionalPrice(input.target3, "target3");
+  const tightSl = optionalPrice(input.tightSl ?? input.tight_sl, "tightSl");
+  const trailingSl = optionalPrice(input.trailingSl ?? input.trailing_sl, "trailingSl");
+  const rr =
+    input.rr === undefined || input.rr === null || input.rr === ""
+      ? Number((Math.abs(target - entry) / Math.abs(entry - stopLoss)).toFixed(2))
+      : finiteNumber(input.rr, "rr", { min: 0, max: 10_000 });
+
   return {
     source,
     symbol,
@@ -164,10 +177,22 @@ export function validateTradeInput(input, { defaultMaxRiskPct = 5, hardMaxRiskPc
     entryPrice: entry,
     stopLoss,
     takeProfit: target,
+    target2,
+    target3,
+    tightSl,
+    trailingSl,
+    rr,
     setupName: text(input.setup ?? input.setupName ?? input.setup_name, "setup", { maxLength: 120 }),
     setupView: text(input.setupView ?? input.setup_view, "setupView", { maxLength: 40 }),
     logic: text(input.logic, "logic", { maxLength: 500 }),
     note: text(input.note, "note", { maxLength: 500 }),
+    trigger: text(input.trigger, "trigger", { maxLength: 300 }),
+    warning: text(input.warning, "warning", { maxLength: 300 }),
+    planA: text(input.planA ?? input.plan_a, "planA", { maxLength: 400 }),
+    planB: text(input.planB ?? input.plan_b, "planB", { maxLength: 400 }),
+    ifPlan: text(input.ifPlan ?? input.if_plan, "ifPlan", { maxLength: 400 }),
+    takeaway: text(input.takeaway, "takeaway", { maxLength: 400 }),
+    logicalEntry: text(input.logicalEntry ?? input.logical_entry, "logicalEntry", { maxLength: 400 }),
     dedupeKey,
   };
 }
@@ -179,7 +204,8 @@ export function validateCloseInput(input) {
     exclusiveMin: true,
     max: 10_000_000,
   });
-  return { exitPrice };
+  const exitReason = text(input.exitReason ?? input.exit_reason, "exitReason", { maxLength: 300 });
+  return { exitPrice, exitReason };
 }
 
 export function computePnl({ side, entryPrice, exitPrice, qty }) {
@@ -200,10 +226,23 @@ export function mapTradeRow(row) {
     exit: row.exit_price ?? undefined,
     stopLoss: row.stop_loss,
     target: row.take_profit,
+    target2: row.target2 ?? undefined,
+    target3: row.target3 ?? undefined,
+    tightSl: row.tight_sl ?? undefined,
+    trailingSl: row.trailing_sl ?? undefined,
+    rr: row.rr ?? undefined,
     setup: row.setup_name,
     setupView: row.setup_view,
     logic: row.logic,
     note: row.note,
+    trigger: row.trigger ?? "",
+    warning: row.warning ?? "",
+    planA: row.plan_a ?? "",
+    planB: row.plan_b ?? "",
+    ifPlan: row.if_plan ?? "",
+    takeaway: row.takeaway ?? "",
+    logicalEntry: row.logical_entry ?? "",
+    exitReason: row.exit_reason ?? "",
     status: row.status,
     pnl: row.pnl ?? undefined,
     createdAt: row.created_at,
