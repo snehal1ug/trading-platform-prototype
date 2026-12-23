@@ -12,6 +12,12 @@
   --warn: #fbbf24;
   --radius: 16px;
   --sidebar-width: 252px;
+  --focus-ring: rgba(251, 191, 36, 0.7);
+  --card-solid: #101a2e;
+  --itm-tint: rgba(52, 211, 153, 0.055);
+  --otm-tint: rgba(148, 163, 184, 0.024);
+  --atm-row-tint: rgba(251, 191, 36, 0.075);
+  --atm-row-border: #fbbf24;
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -48,22 +54,30 @@ body {
   font-family: inherit;
   font-size: 14px;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
+  font-variant-numeric: tabular-nums;
 }
 
 button {
   -webkit-tap-highlight-color: transparent;
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--accent);
+:where(button, input, select, textarea, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.12);
+}
+
+.recharts-wrapper {
+  font-variant-numeric: tabular-nums;
 }
 
 h1,
@@ -349,8 +363,82 @@ p {
   color: #fecaca;
 }
 
-.sidebar__legal {
+.sidebar__confirm {
+  margin-bottom: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background: rgba(127, 29, 29, 0.38);
+  box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.08);
+}
+
+.sidebar__confirm-text {
+  margin-bottom: 7px;
+  color: #fecaca;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.sidebar__confirm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sidebar__confirm-btn {
+  min-height: 36px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.sidebar__confirm-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.sidebar__confirm-btn--danger {
+  border-color: #ef4444;
+  background: #b91c1c;
+  color: #fff;
+}
+
+.sidebar__confirm-btn--danger:hover {
+  background: #dc2626;
+}
+
+.sidebar__reset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 30px;
   margin-top: 8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #7c8aa5;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.sidebar__reset:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
+
+.sidebar__legal {
+  margin-top: 6px;
   text-align: center;
   font-size: 10px;
   line-height: 1.4;
@@ -710,6 +798,12 @@ h1 {
   background: rgba(96, 165, 250, 0.13);
 }
 
+.index-dropdown__option--active,
+.index-dropdown__option--active:hover {
+  background: rgba(96, 165, 250, 0.2);
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
 .index-dropdown__option-name {
   display: flex;
   flex-direction: column;
@@ -978,6 +1072,168 @@ h1 {
   font-size: 15px;
   font-weight: 660;
   letter-spacing: -0.015em;
+}
+
+.card--controlled {
+  position: relative;
+}
+
+.card--controlled .card__header {
+  align-items: center;
+  min-height: 32px;
+}
+
+.card__title {
+  min-width: 0;
+}
+
+.card__header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.card__controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.card:hover .card__controls,
+.card:focus-within .card__controls,
+.card--minimized .card__controls,
+.card--maximized .card__controls {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 680px) {
+  .card__controls {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.card__control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+/* 44px hit area while keeping a compact 32px visual button. */
+.card__control::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.card__control:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: var(--text);
+}
+
+.card__jump-atm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fcd34d;
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.card__jump-atm:hover {
+  background: rgba(251, 191, 36, 0.18);
+}
+
+.card--prediction .card__body,
+.card--risk .card__body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.card--minimized .card__body,
+.card--prediction.card--minimized .card__body,
+.card--risk.card--minimized .card__body {
+  display: none;
+}
+
+.card--minimized .card__header {
+  margin-bottom: 0;
+}
+
+.grid-2--stretch > .card--minimized {
+  align-self: start;
+  height: auto;
+}
+
+.card-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  background: rgba(2, 6, 16, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.card.card--maximized {
+  position: fixed;
+  inset: 16px;
+  z-index: 100;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-color: rgba(96, 165, 250, 0.45);
+  background: linear-gradient(180deg, #101a2e, #0b1425);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+}
+
+.card--maximized .card__header {
+  flex: 0 0 auto;
+  margin-bottom: 10px;
+}
+
+.card--maximized .card__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+/* The card body owns both scroll axes while maximized so sticky headers stick. */
+.card--maximized .table-wrap {
+  overflow: visible;
+}
+
+.card--maximized .data-table {
+  min-width: min(var(--table-min, 620px), 100%);
 }
 
 .card__subtitle {
@@ -1260,7 +1516,6 @@ h1 {
   color: var(--text);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
-  outline: none;
 }
 
 .field input:focus {
@@ -1325,7 +1580,7 @@ h1 {
 }
 
 .table-wrap:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -1338,6 +1593,9 @@ h1 {
 }
 
 .data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   padding: 8px 10px;
   text-align: right;
   font-size: 10.5px;
@@ -1345,7 +1603,8 @@ h1 {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--card-solid);
+  box-shadow: inset 0 -1px 0 var(--card-border);
   white-space: nowrap;
 }
 
@@ -1365,17 +1624,33 @@ h1 {
   background: rgba(255, 255, 255, 0.025);
 }
 
+/* ITM/OTM tint overlays are translucent so they stay legible on light or dark surfaces. */
+.data-table td.cell-itm {
+  background-image: linear-gradient(var(--itm-tint), var(--itm-tint));
+}
+
+.data-table td.cell-otm {
+  background-image: linear-gradient(var(--otm-tint), var(--otm-tint));
+}
+
 .data-table .row-atm {
-  background: rgba(96, 165, 250, 0.07);
+  background: var(--atm-row-tint);
+}
+
+.data-table tbody tr.row-atm:hover {
+  background: rgba(251, 191, 36, 0.11);
 }
 
 .data-table .row-atm td:first-child {
-  color: #93c5fd;
+  border-left: 3px solid var(--atm-row-border);
+  padding-left: 7px;
+  color: #fcd34d;
   font-weight: 700;
 }
 
-.data-table .row-max-pain {
-  background: rgba(251, 191, 36, 0.07);
+/* Max-pain marker only tints rows that are not already amber-highlighted as ATM. */
+.data-table .row-max-pain:not(.row-atm) {
+  background: rgba(96, 165, 250, 0.06);
 }
 
 .table-tag {
@@ -2010,7 +2285,6 @@ h1 {
   background: #0a1324;
   color: var(--text);
   font-size: 13px;
-  outline: none;
 }
 
 .field select:focus {
@@ -3288,7 +3562,7 @@ code {
   flex-direction: column;
   gap: 12px;
 }
-.table-scroll {
+.mini-table-scroll {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -3434,6 +3708,38 @@ code {
   }
 }
 
+@media (max-width: 680px) {
+  .card.card--maximized {
+    inset: 8px;
+  }
+
+  .card__header-actions {
+    gap: 6px;
+  }
+
+  .card__jump-atm {
+    min-height: 44px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+
+  .sidebar__reset,
+  .sidebar__confirm-btn {
+    min-height: 44px;
+  }
+
+  .data-table tr.row-atm {
+    border-left: 3px solid var(--atm-row-border);
+    background: var(--atm-row-tint);
+  }
+
+  .data-table .row-atm td:first-child {
+    border-left: 0;
+    padding-left: 0;
+    color: #fcd34d;
+  }
+}
+
 @media (pointer: coarse) {
   .data-badge--status {
     min-height: 44px;
@@ -3442,6 +3748,18 @@ code {
 
   .data-badge--status.data-badge--collapsed {
     width: 44px;
+    min-height: 44px;
+  }
+
+  .sidebar__reset {
+    min-height: 44px;
+  }
+
+  .sidebar__confirm-btn {
+    min-height: 44px;
+  }
+
+  .card__jump-atm {
     min-height: 44px;
   }
 }

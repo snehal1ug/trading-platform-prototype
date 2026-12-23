@@ -1,6 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import { formatINR, formatSignedPct } from "../../lib/format";
+import { pushEscapeHandler } from "../../lib/escapeStack";
 import type { IndexId, MarketIndex } from "../../types/market";
 
 interface IndexDropdownProps {
@@ -19,10 +28,17 @@ const MAX_POPOVER_HEIGHT = 420;
 export function IndexDropdown({ indices, selectedId, onSelect, disabled = false, compact = false }: IndexDropdownProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const baseId = useId().replace(/:/g, "");
+  const listboxId = `${baseId}-listbox`;
+  const optionId = (index: number) => `${baseId}-option-${index}`;
+
   const selected = indices.find((index) => index.id === selectedId) ?? indices[0];
   const needle = query.trim().toLowerCase();
   const filtered = needle
@@ -35,6 +51,46 @@ export function IndexDropdown({ indices, selectedId, onSelect, disabled = false,
     : indices;
   const visible = filtered.slice(0, 80);
 
+  const openMenu = () => {
+    if (disabled) return;
+    const selectedIndex = indices.findIndex((index) => index.id === selectedId);
+    setQuery("");
+    setActiveIndex(Math.max(0, selectedIndex));
+    setOpen(true);
+  };
+
+  const chooseOption = (index: MarketIndex) => {
+    onSelect(index.id);
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  // Focus the search field and keep it focused while arrow-navigating options.
+  useEffect(() => {
+    if (!open) return;
+    const frame = window.requestAnimationFrame(() => {
+      searchRef.current?.focus();
+      searchRef.current?.select();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [open]);
+
+  // Keep the highlighted option within the filtered range.
+  useEffect(() => {
+    if (!open) return;
+    setActiveIndex((previous) => {
+      if (!visible.length) return 0;
+      return Math.min(Math.max(previous, 0), visible.length - 1);
+    });
+  }, [open, visible.length]);
+
+  // Keep the highlighted option visible inside the scrollable list.
+  useEffect(() => {
+    if (!open) return;
+    const element = listRef.current?.querySelector<HTMLElement>(`[data-option-index="${activeIndex}"]`);
+    element?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex]);
+
   useEffect(() => {
     if (!open) return;
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
@@ -45,16 +101,16 @@ export function IndexDropdown({ indices, selectedId, onSelect, disabled = false,
         setOpen(false);
       }
     };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
+    const releaseEscape = pushEscapeHandler(() => {
+      setOpen(false);
+      triggerRef.current?.focus();
+    });
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("touchstart", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
     return () => {
+      releaseEscape();
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("touchstart", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open]);
 
@@ -119,6 +175,22 @@ export function IndexDropdown({ indices, selectedId, onSelect, disabled = false,
   const changePct = selected.previousClose ? (change / selected.previousClose) * 100 : 0;
   const up = change >= 0;
 
+  const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!open) openMenu();
+      return;
+    }
+    if (!open && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+      const currentIndex = indices.findIndex((index) => index.id === selected.id);
+      if (currentIndex < 0 || indices.length < 2) return;
+      event.preventDefault();
+      const delta = event.key === "ArrowRight" ? 1 : -1;
+      const next = indices[(currentIndex + delta + indices.length) % indices.length];
+      if (next) onSelect(next.id);
+    }
+  };
+
   return (
     <div
       className={`index-dropdown${compact ? " index-dropdown--compact" : ""}${open ? " index-dropdown--open" : ""}`}
@@ -130,8 +202,16 @@ export function IndexDropdown({ indices, selectedId, onSelect, disabled = false,
         className="index-dropdown__trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
         disabled={disabled}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (open) {
+            setOpen(false);
+          } else {
+            openMenu();
+          }
+        }}
+        onKeyDown={handleTriggerKeyDown}
       >
         <span className="index-dropdown__badge">{selected.shortName.slice(0, 3)}</span>
         <span className="index-dropdown__main">
@@ -153,15 +233,49 @@ export function IndexDropdown({ indices, selectedId, onSelect, disabled = false,
             <div ref={menuRef} className="index-dropdown__menu" style={menuStyle}>
               <div className="index-dropdown__search">
                 <input
+                  ref={searchRef}
                   type="search"
+                  role="combobox"
+                  aria-label="Search instruments"
+                  aria-expanded="true"
+                  aria-controls={listboxId}
+                  aria-autocomplete="list"
+                  aria-activedescendant={visible[activeIndex] ? optionId(activeIndex) : undefined}
                   value={query}
                   placeholder={`Search ${indices.length} indices & F&O stocks…`}
-                  aria-label="Search instruments"
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setActiveIndex(0);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowDown") {
+                      event.preventDefault();
+                      if (visible.length) setActiveIndex((previous) => (previous + 1) % visible.length);
+                    } else if (event.key === "ArrowUp") {
+                      event.preventDefault();
+                      if (visible.length) setActiveIndex((previous) => (previous - 1 + visible.length) % visible.length);
+                    } else if (event.key === "Home") {
+                      event.preventDefault();
+                      if (visible.length) setActiveIndex(0);
+                    } else if (event.key === "End") {
+                      event.preventDefault();
+                      if (visible.length) setActiveIndex(visible.length - 1);
+                    } else if (event.key === "Enter") {
+                      event.preventDefault();
+                      const chosen = visible[activeIndex];
+                      if (chosen) chooseOption(chosen);
+                    }
+                  }}
                 />
               </div>
-              <ul className="index-dropdown__list" role="listbox" aria-label="Select index or F&O stock">
-                {visible.map((index) => {
+              <ul
+                ref={listRef}
+                id={listboxId}
+                className="index-dropdown__list"
+                role="listbox"
+                aria-label="Select index or F&O stock"
+              >
+                {visible.map((index, optionIndex) => {
                   const isSelected = index.id === selected.id;
                   const idxChangePct = index.previousClose
                     ? ((index.spot - index.previousClose) / index.previousClose) * 100
@@ -170,13 +284,16 @@ export function IndexDropdown({ indices, selectedId, onSelect, disabled = false,
                     <li key={index.id} role="none">
                       <button
                         type="button"
+                        id={optionId(optionIndex)}
+                        data-option-index={optionIndex}
                         role="option"
+                        tabIndex={-1}
                         aria-selected={isSelected}
-                        className={`index-dropdown__option${isSelected ? " index-dropdown__option--selected" : ""}`}
-                        onClick={() => {
-                          onSelect(index.id);
-                          setOpen(false);
-                        }}
+                        className={`index-dropdown__option${isSelected ? " index-dropdown__option--selected" : ""}${
+                          optionIndex === activeIndex ? " index-dropdown__option--active" : ""
+                        }`}
+                        onMouseEnter={() => setActiveIndex(optionIndex)}
+                        onClick={() => chooseOption(index)}
                       >
                         <span className="index-dropdown__option-name">
                           {index.name}
@@ -205,7 +322,7 @@ export function IndexDropdown({ indices, selectedId, onSelect, disabled = false,
                   </li>
                 ) : null}
                 <li className="index-dropdown__foot" aria-hidden="true">
-                  {indices.length} instruments · simulated quotes · replaces with live feed later
+                  ↑↓ browse · Enter select · Esc close · simulated quotes
                 </li>
               </ul>
             </div>,

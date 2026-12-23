@@ -1,4 +1,7 @@
+import { useEffect, useRef, useState } from "react";
 import { NAV_SECTIONS, type PageId } from "../../data/navigation";
+import { resetAllCardLayouts } from "../../lib/cardLayout";
+import { pushEscapeHandler } from "../../lib/escapeStack";
 import { postKillSwitch, postSessionLock } from "../../lib/api";
 import { useTradingStore } from "../../store/useTradingStore";
 
@@ -103,18 +106,40 @@ export function Sidebar({ activePage, open, onNavigate, onClose }: SidebarProps)
   const sessionLocked = useTradingStore((state) => state.sessionLocked);
   const setSessionLocked = useTradingStore((state) => state.setSessionLocked);
 
+  const [killConfirm, setKillConfirm] = useState<"activate" | "release" | null>(null);
+  const [layoutResetNotice, setLayoutResetNotice] = useState(false);
+  const layoutNoticeTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (layoutNoticeTimer.current !== null) window.clearTimeout(layoutNoticeTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!killConfirm) return;
+    return pushEscapeHandler(() => setKillConfirm(null));
+  }, [killConfirm]);
+
   const handleKillSwitch = () => {
-    let next: boolean | null = null;
-    if (killSwitch) {
-      if (window.confirm("Release KILL SWITCH and re-enable the AI agent and paper trading?")) next = false;
-    } else if (window.confirm("Activate KILL SWITCH? This stops the AI agent and paper auto-trading immediately.")) {
-      next = true;
-    }
-    if (next === null) return;
+    setKillConfirm(killSwitch ? "release" : "activate");
+  };
+
+  const confirmKillSwitch = () => {
+    if (!killConfirm) return;
+    const next = killConfirm === "activate";
+    setKillConfirm(null);
     setKillSwitch(next);
     void postKillSwitch(next).catch(() => {
       /* Backend offline: local state still toggled. */
     });
+  };
+
+  const handleResetLayout = () => {
+    resetAllCardLayouts();
+    setLayoutResetNotice(true);
+    if (layoutNoticeTimer.current !== null) window.clearTimeout(layoutNoticeTimer.current);
+    layoutNoticeTimer.current = window.setTimeout(() => setLayoutResetNotice(false), 1400);
   };
 
   const handleSessionLock = () => {
@@ -168,6 +193,32 @@ export function Sidebar({ activePage, open, onNavigate, onClose }: SidebarProps)
       </nav>
 
       <div className="sidebar__footer">
+        {killConfirm ? (
+          <div className="sidebar__confirm" role="alertdialog" aria-label="Confirm kill switch">
+            <p className="sidebar__confirm-text">
+              {killConfirm === "activate"
+                ? "Halt AI agent and paper auto-trading now?"
+                : "Release kill switch and resume paper trading?"}
+            </p>
+            <div className="sidebar__confirm-actions">
+              <button
+                type="button"
+                className="sidebar__confirm-btn sidebar__confirm-btn--danger"
+                onClick={confirmKillSwitch}
+              >
+                {killConfirm === "activate" ? "Yes, halt" : "Yes, release"}
+              </button>
+              <button
+                type="button"
+                className="sidebar__confirm-btn"
+                onClick={() => setKillConfirm(null)}
+                autoFocus
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : null}
         <div className="sidebar__utility">
           <button
             type="button"
@@ -195,6 +246,16 @@ export function Sidebar({ activePage, open, onNavigate, onClose }: SidebarProps)
             <span>{sessionLocked ? "Live Locked" : "Paper Only"}</span>
           </button>
         </div>
+        <button
+          type="button"
+          className="sidebar__reset"
+          onClick={handleResetLayout}
+          title="Reset card layout — restore all minimized and maximized cards"
+          aria-label="Reset card layout"
+        >
+          <span aria-hidden="true">↺</span>
+          <span>{layoutResetNotice ? "Layout reset" : "Reset layout"}</span>
+        </button>
         <p className="sidebar__legal">Prototype · Not financial advice</p>
       </div>
     </aside>

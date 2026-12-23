@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ExpiryAlertsCard } from "../components/expiry/ExpiryAlertsCard";
 import { ExpiryPredictionCard } from "../components/expiry/ExpiryPredictionCard";
 import { GreeksWatcher } from "../components/expiry/GreeksWatcher";
@@ -9,9 +9,11 @@ import { StraddleStrangleCard } from "../components/expiry/StraddleStrangleCard"
 import { TimeDecaySellerCard } from "../components/expiry/TimeDecaySellerCard";
 import { IndexDropdown } from "../components/market/IndexDropdown";
 import { DataTable, type DataColumn } from "../components/system/DataTable";
+import { ExpandableCard } from "../components/system/ExpandableCard";
 import { StatusDot } from "../components/system/StatusDot";
 import { ALL_INSTRUMENTS, getExpiries, getIndexById } from "../data/indices";
 import { generateOptionChain } from "../data/optionChain";
+import { readCardLayout } from "../lib/cardLayout";
 import { formatCompact, formatINR, formatSignedPct } from "../lib/format";
 import { maxPain, pcr, pivots, straddleStrangle } from "../lib/optionsMath";
 import { useMarketStore } from "../store/useMarketStore";
@@ -35,6 +37,18 @@ export function ExpiryDayPage() {
   const [chain, setChain] = useState<OptionChain>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [optionChainMaximized, setOptionChainMaximized] = useState(() => readCardLayout("option-chain").maximized);
+  const expiryChipRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const selectExpiryByIndex = (index: number) => {
+    const count = expiries.length;
+    if (!count) return;
+    const nextIndex = ((index % count) + count) % count;
+    const next = expiries[nextIndex];
+    if (!next) return;
+    setExpiry(next.date);
+    expiryChipRefs.current[nextIndex]?.focus();
+  };
 
   useEffect(() => {
     if (!effectiveExpiry) {
@@ -105,6 +119,15 @@ export function ExpiryDayPage() {
 
   const isRefreshing = status === "loading";
 
+  const callMoneyness = (row: OptionChainRow) => {
+    if (!derived) return "";
+    return row.strike < derived.spot ? "cell-itm" : row.strike > derived.spot ? "cell-otm" : "";
+  };
+  const putMoneyness = (row: OptionChainRow) => {
+    if (!derived) return "";
+    return row.strike > derived.spot ? "cell-itm" : row.strike < derived.spot ? "cell-otm" : "";
+  };
+
   const chainColumns: Array<DataColumn<OptionChainRow>> = [
     {
       key: "strike",
@@ -123,10 +146,11 @@ export function ExpiryDayPage() {
         );
       },
     },
-    { key: "call-oi", label: "Call OI", render: (row) => formatCompact(row.callOI) },
+    { key: "call-oi", label: "Call OI", render: (row) => formatCompact(row.callOI), cellClassName: callMoneyness },
     {
       key: "call-doi",
       label: "Call ΔOI",
+      cellClassName: callMoneyness,
       render: (row) => (
         <span className={row.callChangeOI >= 0 ? "text-up" : "text-down"}>
           {row.callChangeOI >= 0 ? "+" : ""}
@@ -134,27 +158,30 @@ export function ExpiryDayPage() {
         </span>
       ),
     },
-    { key: "call-iv", label: "Call IV", render: (row) => `${row.callIV.toFixed(1)}%` },
-    { key: "call-ltp", label: "Call LTP", render: (row) => formatINR(row.callLTP) },
+    { key: "call-iv", label: "Call IV", render: (row) => `${row.callIV.toFixed(1)}%`, cellClassName: callMoneyness },
+    { key: "call-ltp", label: "Call LTP", render: (row) => formatINR(row.callLTP), cellClassName: callMoneyness },
     {
       key: "call-chg",
       label: "Call Chg%",
+      cellClassName: callMoneyness,
       render: (row) => (
         <span className={row.callChangePct >= 0 ? "text-up" : "text-down"}>{formatSignedPct(row.callChangePct)}</span>
       ),
     },
-    { key: "put-ltp", label: "Put LTP", render: (row) => formatINR(row.putLTP) },
+    { key: "put-ltp", label: "Put LTP", render: (row) => formatINR(row.putLTP), cellClassName: putMoneyness },
     {
       key: "put-chg",
       label: "Put Chg%",
+      cellClassName: putMoneyness,
       render: (row) => (
         <span className={row.putChangePct >= 0 ? "text-up" : "text-down"}>{formatSignedPct(row.putChangePct)}</span>
       ),
     },
-    { key: "put-iv", label: "Put IV", render: (row) => `${row.putIV.toFixed(1)}%` },
+    { key: "put-iv", label: "Put IV", render: (row) => `${row.putIV.toFixed(1)}%`, cellClassName: putMoneyness },
     {
       key: "put-doi",
       label: "Put ΔOI",
+      cellClassName: putMoneyness,
       render: (row) => (
         <span className={row.putChangeOI >= 0 ? "text-up" : "text-down"}>
           {row.putChangeOI >= 0 ? "+" : ""}
@@ -162,7 +189,7 @@ export function ExpiryDayPage() {
         </span>
       ),
     },
-    { key: "put-oi", label: "Put OI", render: (row) => formatCompact(row.putOI) },
+    { key: "put-oi", label: "Put OI", render: (row) => formatCompact(row.putOI), cellClassName: putMoneyness },
   ];
 
   return (
@@ -181,7 +208,7 @@ export function ExpiryDayPage() {
         <IndexDropdown indices={ALL_INSTRUMENTS} selectedId={selectedIndexId} onSelect={setIndex} compact />
         <span className="expiry-controls__divider" aria-hidden="true" />
         <div className="expiry-chips" role="group" aria-label="Select expiry">
-          {expiries.map((option) => {
+          {expiries.map((option, index) => {
             const active = effectiveExpiry?.date === option.date;
             const shortLabel = option.label.replace(/\s+\d{4}$/, "");
             const tag = option.dte === 0 ? "0 DTE" : option.isMonthly ? "Monthly" : null;
@@ -189,11 +216,30 @@ export function ExpiryDayPage() {
             return (
               <button
                 key={option.date}
+                ref={(element) => {
+                  expiryChipRefs.current[index] = element;
+                }}
                 type="button"
                 className={`expiry-chip expiry-chip--compact${active ? " expiry-chip--active" : ""}`}
                 aria-pressed={active}
+                tabIndex={active ? 0 : -1}
                 title={option.label}
                 onClick={() => setExpiry(option.date)}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                    event.preventDefault();
+                    selectExpiryByIndex(index + 1);
+                  } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                    event.preventDefault();
+                    selectExpiryByIndex(index - 1);
+                  } else if (event.key === "Home") {
+                    event.preventDefault();
+                    selectExpiryByIndex(0);
+                  } else if (event.key === "End") {
+                    event.preventDefault();
+                    selectExpiryByIndex(expiries.length - 1);
+                  }
+                }}
               >
                 <span className="expiry-chip__label">
                   {shortLabel}
@@ -227,17 +273,14 @@ export function ExpiryDayPage() {
       ) : null}
 
       {status === "error" ? (
-        <section className="card">
-          <div className="card__header">
-            <h2>Could not load the expiry desk</h2>
-          </div>
+        <ExpandableCard title="Could not load the expiry desk" cardId="expiry-error">
           <div className="empty-state">
             <p>{errorMessage ?? "Something went wrong while building the simulated chain."}</p>
             <button type="button" className="btn-primary" onClick={() => setReloadKey((value) => value + 1)}>
               Retry
             </button>
           </div>
-        </section>
+        </ExpandableCard>
       ) : null}
 
       {status === "ready" && derived ? (
@@ -283,15 +326,15 @@ export function ExpiryDayPage() {
 
           <PivotChart spot={derived.spot} levels={derived.pivotLevels} />
 
-          <section className="card">
-            <div className="card__header">
-              <div>
-                <h2>Option Chain Snapshot</h2>
-              </div>
-            </div>
+          <ExpandableCard
+            title="Option Chain Snapshot"
+            cardId="option-chain"
+            jumpToAtm
+            onMaximizedChange={setOptionChainMaximized}
+          >
             <DataTable
               columns={chainColumns}
-              rows={derived.snapshotRows}
+              rows={optionChainMaximized ? chain : derived.snapshotRows}
               rowKey={(row) => row.strike}
               rowClassName={(row) =>
                 `${row.strike === derived.atm.strike ? "row-atm" : ""}${row.strike === derived.maxPainStrike ? " row-max-pain" : ""}`.trim()
@@ -300,14 +343,14 @@ export function ExpiryDayPage() {
               ariaLabel="Option chain snapshot"
             />
             {isRefreshing ? <p className="loading-caption">Refreshing…</p> : null}
-          </section>
+          </ExpandableCard>
         </>
       ) : null}
 
       {status === "ready" && !derived ? (
-        <section className="card">
+        <ExpandableCard title="Option Chain Snapshot" cardId="option-chain">
           <div className="empty-state">No option chain data for this expiry.</div>
-        </section>
+        </ExpandableCard>
       ) : null}
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { formatINR } from "../../lib/format";
 import { riskReward } from "../../lib/optionsMath";
+import { ExpandableCard } from "../system/ExpandableCard";
 
 interface RiskRewardCardProps {
   spot: number;
@@ -58,13 +59,7 @@ export function RiskRewardCard({ spot }: RiskRewardCardProps) {
   ];
 
   return (
-    <section className="card card--risk">
-      <div className="card__header">
-        <div>
-          <h2>Risk : Reward</h2>
-        </div>
-      </div>
-
+    <ExpandableCard title="Risk : Reward" className="card--risk">
       <div className="rr-inputs">
         {fields.map((field) => (
           <label className="field" key={field.key}>
@@ -121,6 +116,6 @@ export function RiskRewardCard({ spot }: RiskRewardCardProps) {
       ) : (
         <div className="empty-state">Enter positive entry, stop-loss and target values (entry must differ from both).</div>
       )}
-    </section>
+    </ExpandableCard>
   );
 }

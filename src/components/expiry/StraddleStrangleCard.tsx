@@ -1,5 +1,6 @@
-import { formatINR } from "../../lib/format";
+import { formatINR, formatWhole } from "../../lib/format";
 import type { OptionChain } from "../../types/options";
+import { ExpandableCard } from "../system/ExpandableCard";
 
 interface StraddleStrangleCardProps {
   chain: OptionChain;
@@ -9,12 +10,9 @@ interface StraddleStrangleCardProps {
 export function StraddleStrangleCard({ chain, spot }: StraddleStrangleCardProps) {
   if (!chain.length) {
     return (
-      <section className="card">
-        <div className="card__header">
-          <h2>Straddle / Strangle</h2>
-        </div>
+      <ExpandableCard title="Straddle / Strangle">
         <div className="empty-state">No strikes available to price straddle and strangle.</div>
-      </section>
+      </ExpandableCard>
     );
   }
 
@@ -37,13 +35,7 @@ export function StraddleStrangleCard({ chain, spot }: StraddleStrangleCardProps)
   const straddlePct = spot ? (straddlePremium / spot) * 100 : 0;
 
   return (
-    <section className="card">
-      <div className="card__header">
-        <div>
-          <h2>Straddle / Strangle</h2>
-        </div>
-      </div>
-
+    <ExpandableCard title="Straddle / Strangle">
       <div className="pressure-grid">
         <div className="pressure-panel">
           <div className="pressure-panel__label">
@@ -63,7 +55,7 @@ export function StraddleStrangleCard({ chain, spot }: StraddleStrangleCardProps)
           <div className="pressure-panel__label">
             Near Strangle{" "}
             <span className="pill pill--neutral">
-              {putRow.strike}P / {callRow.strike}C
+              {formatWhole(putRow.strike)}P / {formatWhole(callRow.strike)}C
             </span>
           </div>
           <div className="pressure-panel__value">{formatINR(stranglePremium)}</div>
@@ -86,6 +78,6 @@ export function StraddleStrangleCard({ chain, spot }: StraddleStrangleCardProps)
           band.
         </span>
       </div>
-    </section>
+    </ExpandableCard>
   );
 }

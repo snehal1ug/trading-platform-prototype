@@ -1,3 +1,5 @@
+import { formatINR } from "./format";
+
 export function maxPain(chain: { strike: number; callOI: number; putOI: number }[]) {
   let best = chain[0]?.strike ?? 0;
   let bestPain = Infinity;
@@ -259,10 +261,10 @@ export function predictExpiryBias(input: ExpiryPredictionInput): ExpiryPredictio
     const gapPct = ((spot - maxPainStrike) / maxPainStrike) * 100;
     if (gapPct > 0.1) {
       score -= 1;
-      reasons.push(`Spot ${gapPct.toFixed(2)}% above max pain ${maxPainStrike.toFixed(2)} → downward gravity`);
+      reasons.push(`Spot ${gapPct.toFixed(2)}% above max pain ${formatINR(maxPainStrike)} → downward gravity`);
     } else if (gapPct < -0.1) {
       score += 1;
-      reasons.push(`Spot ${Math.abs(gapPct).toFixed(2)}% below max pain ${maxPainStrike.toFixed(2)} → upward gravity`);
+      reasons.push(`Spot ${Math.abs(gapPct).toFixed(2)}% below max pain ${formatINR(maxPainStrike)} → upward gravity`);
     } else {
       reasons.push("Spot is pinned near max pain → pinning risk");
     }
@@ -292,7 +294,7 @@ export function predictExpiryBias(input: ExpiryPredictionInput): ExpiryPredictio
     const rangePct = ((resistance - support) / spot) * 100;
     if (rangePct < 1) {
       score *= 0.6;
-      reasons.push(`Support ${support.toFixed(2)} / resistance ${resistance.toFixed(2)} tight (${rangePct.toFixed(2)}%) → sideways`);
+      reasons.push(`Support ${formatINR(support)} / resistance ${formatINR(resistance)} tight (${rangePct.toFixed(2)}%) → sideways`);
     }
   }
 
@@ -364,19 +366,19 @@ export function expiryAlerts(params: {
 
   alerts.push({
     kind: "entry",
-    title: `Range entry zone ${expectedLow.toFixed(2)} – ${expectedHigh.toFixed(2)}`,
-    detail: `Spot ± ATM straddle premium (${straddlePremium.toFixed(2)}) defines the expiry expected-move band.`,
+    title: `Range entry zone ${formatINR(expectedLow)} – ${formatINR(expectedHigh)}`,
+    detail: `Spot ± ATM straddle premium (${formatINR(straddlePremium)}) defines the expiry expected-move band.`,
   });
   alerts.push({
     kind: "stop",
-    title: `Seller stop above ${resistance.toFixed(2)} / below ${support.toFixed(2)}`,
+    title: `Seller stop above ${formatINR(resistance)} / below ${formatINR(support)}`,
     detail: "A close outside S1/R1 invalidates the pinning thesis; cut short-premium legs on the breach.",
   });
   const gap = spot - maxPainStrike;
   if (Math.abs(gap) / maxPainStrike > 0.004) {
     alerts.push({
       kind: "warning",
-      title: `Spot ${gap > 0 ? "above" : "below"} max pain by ${Math.abs(gap).toFixed(2)}`,
+      title: `Spot ${gap > 0 ? "above" : "below"} max pain by ${formatINR(Math.abs(gap))}`,
       detail: gap > 0 ? "Watch for pullback toward max pain." : "Watch for bounce toward max pain.",
     });
   } else {

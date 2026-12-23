@@ -392,7 +392,7 @@ export function BrokerPage() {
                 {liveChain.fallbackUsed ? "backup fallback used" : "primary connector succeeded"}
               </span>
             </div>
-            <div className="table-scroll">
+            <div className="mini-table-scroll">
               <table className="mini-table">
                 <thead>
                   <tr>

@@ -1,5 +1,6 @@
 import { formatINR } from "../../lib/format";
 import { predictExpiryBias } from "../../lib/optionsMath";
+import { ExpandableCard } from "../system/ExpandableCard";
 
 interface ExpiryPredictionCardProps {
   spot: number;
@@ -40,13 +41,7 @@ export function ExpiryPredictionCard({
     Math.abs(momentumPct) > 0.25 ? (momentumPct > 0 ? "Momentum" : "Momentum down") : "Sideways / range-bound";
 
   return (
-    <section className="card card--prediction">
-      <div className="card__header">
-        <div>
-          <h2>Momentum vs Sideways Prediction</h2>
-        </div>
-      </div>
-
+    <ExpandableCard title="Momentum vs Sideways Prediction" className="card--prediction">
       <div className="prediction-head">
         <span className={`pill ${BIAS_CLASS[prediction.bias] ?? "pill--neutral"}`}>{prediction.bias}</span>
         <span className="stat-hint">
@@ -76,6 +71,6 @@ export function ExpiryPredictionCard({
         ))}
       </ul>
 
-    </section>
+    </ExpandableCard>
   );
 }

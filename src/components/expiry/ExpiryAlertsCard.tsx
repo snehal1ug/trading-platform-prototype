@@ -1,4 +1,5 @@
 import { expiryAlerts } from "../../lib/optionsMath";
+import { ExpandableCard } from "../system/ExpandableCard";
 
 interface ExpiryAlertsCardProps {
   spot: number;
@@ -18,13 +19,7 @@ export function ExpiryAlertsCard({ spot, maxPainStrike, straddlePremium, support
   const alerts = expiryAlerts({ spot, maxPainStrike, straddlePremium, support, resistance });
 
   return (
-    <section className="card">
-      <div className="card__header">
-        <div>
-          <h2>Entry &amp; Stop-Loss Alerts</h2>
-        </div>
-      </div>
-
+    <ExpandableCard title="Entry & Stop-Loss Alerts">
       <ul className="alert-list">
         {alerts.map((alert) => {
           const meta = KIND_META[alert.kind];
@@ -43,6 +38,6 @@ export function ExpiryAlertsCard({ spot, maxPainStrike, straddlePremium, support
         })}
       </ul>
 
-    </section>
+    </ExpandableCard>
   );
 }

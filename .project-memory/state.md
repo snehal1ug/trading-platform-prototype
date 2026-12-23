@@ -1,6 +1,6 @@
 # Project State — trading-platform-prototype
 
-> Last updated: 2026-12-22 (verified against disk, tests and `git log`)
+> Last updated: 2026-12-23 (verified against disk, tests and `git log`)
 
 ## Goal
 Indian F&O Trading Platform Prototype: Options OI Radar, Expiry Day Max Pain, Straddle/Strangle Pressure Mapping, AI Agent Control Room, Pine Script library, Paper Trading & Trade Logs, 5-year backtest, Data Vault, Broker Connect, Validation & Security. Paper trading only; live orders locked until owner explicit approval.
@@ -8,7 +8,8 @@ Indian F&O Trading Platform Prototype: Options OI Radar, Expiry Day Max Pain, St
 ## Active Context
 - Repo root: `/Users/snehalpatel/Downloads/trading-platform`, branch `main` tracks `origin/main` (`https://github.com/snehal1ug/trading-platform-prototype.git`).
 - Latest UI pass: removed standalone TopBar, added auto-collapsing `StatusDot` (amber simulated → emerald `Live data` wired to `useLiveFeedStore` from Broker Connect live fetch), moved Kill switch + `Paper Only`/`Live Locked` session lock into Sidebar footer, moved compact instrument selector into Radar/Broker/Agent headers, and tightened global card/grid spacing for above-the-fold density. Expiry Day polish: stripped inline FORMULA notes and subtitles from all nine Expiry Day cards and made the feed status dot solid/non-pulsing so it stays visible after auto-collapse. Eyebrow cleanup: removed `· Issue #...` dev references from all page eyebrows and the placeholder page copy. Eyebrow removal: deleted the redundant uppercase eyebrow labels above page titles on all 10 pages so each page opens with just its heading/subtitle. Expiry Day card grid fix: equal-height paired cards via scoped `.grid-2--stretch` + flex cards + `justify-between` on prediction/R:R, and aligned Greeks summary values with a uniform 2rem label row. Risk:Reward/Greeks/time-decay pass: standard `1 : 2.00` notation + comma-formatted editable inputs + aligned stat labels; Greeks card now full-width showing all 11 table columns (with `DataTable` overflow-aware scroll hint on narrow desktops); concise nowrap Greeks labels with `Option buyer decay` hint; seller pill reads `Max profit ≈ 402.58 (if pinned at 26,500)`. Earlier feature commits: `4e463b1` (security wiring), `346ff94` (UI market/mobile), `3751a27` (backtest UI), `fc7f1cf` (paper trading), `ac16daf` (agent/pine), `fbdd9e8` (server AI proxy + real backtest + migration 0010), `4483bae` (connectors).
-- `npm run validate` passes: secret scan 0 findings, `tsc --noEmit` clean, Vitest 74 tests, node:test 6 tests, production build OK.
+- 2026-12-23 interaction polish pass: every Expiry Day card now uses `ExpandableCard` with hover/focus-revealed Minimize/Expand + Maximize/Restore controls, localStorage layout persistence (`tp.expiry-card-layout.v1`), sidebar `Reset layout`, LIFO Escape stack, keyboard-first IndexDropdown/expiry pills, amber focus-visible rings, sticky table headers + amber ATM row + ITM/OTM shading + `Jump to ATM` when maximized, comma formatting in alerts/prediction/strangle readouts, and inline kill-switch confirmation with red `Kill switch ON` state.
+- `npm run validate` passes: secret scan 0 findings, `tsc --noEmit` clean, Vitest 77 tests, node:test 6 tests, production build OK.
 - Headless Chrome smoke test: all 10 nav screens render with zero console errors/exceptions; mobile 390×844 has 0 horizontal overflow; Validation "Run all tests" 13/13 passed.
 - GitHub secret scanning + push protection enabled; CI workflow runs validation on push/PR.
 

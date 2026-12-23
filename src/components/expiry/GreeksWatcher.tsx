@@ -2,6 +2,7 @@ import { formatINR } from "../../lib/format";
 import { blackScholes, type Greeks } from "../../lib/optionsMath";
 import type { OptionChain, OptionChainRow } from "../../types/options";
 import { DataTable, type DataColumn } from "../system/DataTable";
+import { ExpandableCard } from "../system/ExpandableCard";
 
 interface GreeksWatcherProps {
   chain: OptionChain;
@@ -27,12 +28,9 @@ function decayStatus(changePct: number): { label: string; className: string } {
 export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps) {
   if (!chain.length) {
     return (
-      <section className="card card--greeks">
-        <div className="card__header">
-          <h2>Greeks Watcher</h2>
-        </div>
+      <ExpandableCard title="Greeks Watcher" cardId="greeks-watcher" className="card--greeks" jumpToAtm>
         <div className="empty-state">No strikes available to compute Greeks.</div>
-      </section>
+      </ExpandableCard>
     );
   }
 
@@ -58,6 +56,11 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
   const atmStraddleVega = atmRow.call.vega + atmRow.put.vega;
   const atmStraddleDelta = atmRow.call.delta + atmRow.put.delta;
 
+  const callMoneyness = (row: GreeksRow) =>
+    row.strike < spot ? "cell-itm" : row.strike > spot ? "cell-otm" : "";
+  const putMoneyness = (row: GreeksRow) =>
+    row.strike > spot ? "cell-itm" : row.strike < spot ? "cell-otm" : "";
+
   const columns: Array<DataColumn<GreeksRow>> = [
     {
       key: "strike",
@@ -70,13 +73,19 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
         </span>
       ),
     },
-    { key: "ce-delta", label: "CE Δ", render: (row) => row.call.delta.toFixed(2) },
-    { key: "ce-gamma", label: "CE Γ", render: (row) => row.call.gamma.toFixed(4) },
-    { key: "ce-theta", label: "CE Θ/day", render: (row) => <span className="text-down">{row.call.theta.toFixed(2)}</span> },
-    { key: "ce-vega", label: "CE Vega", render: (row) => row.call.vega.toFixed(2) },
+    { key: "ce-delta", label: "CE Δ", render: (row) => row.call.delta.toFixed(2), cellClassName: callMoneyness },
+    { key: "ce-gamma", label: "CE Γ", render: (row) => row.call.gamma.toFixed(4), cellClassName: callMoneyness },
+    {
+      key: "ce-theta",
+      label: "CE Θ/day",
+      render: (row) => <span className="text-down">{row.call.theta.toFixed(2)}</span>,
+      cellClassName: callMoneyness,
+    },
+    { key: "ce-vega", label: "CE Vega", render: (row) => row.call.vega.toFixed(2), cellClassName: callMoneyness },
     {
       key: "ce-status",
       label: "CE premium",
+      cellClassName: callMoneyness,
       render: (row) => {
         const status = decayStatus(row.callChangePct);
         return (
@@ -87,13 +96,19 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
         );
       },
     },
-    { key: "pe-delta", label: "PE Δ", render: (row) => row.put.delta.toFixed(2) },
-    { key: "pe-gamma", label: "PE Γ", render: (row) => row.put.gamma.toFixed(4) },
-    { key: "pe-theta", label: "PE Θ/day", render: (row) => <span className="text-down">{row.put.theta.toFixed(2)}</span> },
-    { key: "pe-vega", label: "PE Vega", render: (row) => row.put.vega.toFixed(2) },
+    { key: "pe-delta", label: "PE Δ", render: (row) => row.put.delta.toFixed(2), cellClassName: putMoneyness },
+    { key: "pe-gamma", label: "PE Γ", render: (row) => row.put.gamma.toFixed(4), cellClassName: putMoneyness },
+    {
+      key: "pe-theta",
+      label: "PE Θ/day",
+      render: (row) => <span className="text-down">{row.put.theta.toFixed(2)}</span>,
+      cellClassName: putMoneyness,
+    },
+    { key: "pe-vega", label: "PE Vega", render: (row) => row.put.vega.toFixed(2), cellClassName: putMoneyness },
     {
       key: "pe-status",
       label: "PE premium",
+      cellClassName: putMoneyness,
       render: (row) => {
         const status = decayStatus(row.putChangePct);
         return (
@@ -107,13 +122,7 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
   ];
 
   return (
-    <section className="card card--greeks">
-      <div className="card__header">
-        <div>
-          <h2>Greeks Watcher</h2>
-        </div>
-      </div>
-
+    <ExpandableCard title="Greeks Watcher" cardId="greeks-watcher" className="card--greeks" jumpToAtm>
       <div className="rr-stats greeks-stats">
         <div>
           <div className="stat-label" title="ATM straddle delta (CE Δ + PE Δ)">
@@ -153,7 +162,6 @@ export function GreeksWatcher({ chain, spot, daysToExpiry }: GreeksWatcherProps)
         minWidth={820}
         ariaLabel="Greeks watcher"
       />
-
-    </section>
+    </ExpandableCard>
   );
 }

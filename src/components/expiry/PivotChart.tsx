@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { formatINR } from "../../lib/format";
 import type { PivotLevels } from "../../types/options";
+import { ExpandableCard } from "../system/ExpandableCard";
 
 interface PivotChartProps {
   spot: number;
@@ -57,13 +58,7 @@ export function PivotChart({ spot, levels }: PivotChartProps) {
   const domain: [number, number] = [Number((min - padding).toFixed(2)), Number((max + padding).toFixed(2))];
 
   return (
-    <section className="card card--wide">
-      <div className="card__header">
-        <div>
-          <h2>Pivot Ladder</h2>
-        </div>
-      </div>
-
+    <ExpandableCard title="Pivot Ladder" cardId="pivot-ladder" className="card--wide">
       <div className="pivot-layout">
         <div className="pivot-chart" role="img" aria-label="Simulated intraday price with pivot reference levels">
           <ResponsiveContainer width="100%" height={200}>
@@ -134,6 +129,6 @@ export function PivotChart({ spot, levels }: PivotChartProps) {
           })}
         </ul>
       </div>
-    </section>
+    </ExpandableCard>
   );
 }

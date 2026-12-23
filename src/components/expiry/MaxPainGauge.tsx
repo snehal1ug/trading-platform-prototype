@@ -1,6 +1,7 @@
 import { formatCompact, formatINR, formatSignedPct } from "../../lib/format";
 import { painAt } from "../../lib/optionsMath";
 import type { OptionChain } from "../../types/options";
+import { ExpandableCard } from "../system/ExpandableCard";
 
 interface MaxPainGaugeProps {
   chain: OptionChain;
@@ -18,12 +19,9 @@ function pcrLabel(value: number): string {
 export function MaxPainGauge({ chain, spot, maxPainStrike, pcrValue }: MaxPainGaugeProps) {
   if (!chain.length) {
     return (
-      <section className="card card--wide">
-        <div className="card__header">
-          <h2>Max Pain</h2>
-        </div>
+      <ExpandableCard title="Max Pain" className="card--wide">
         <div className="empty-state">No option chain rows available for this expiry.</div>
-      </section>
+      </ExpandableCard>
     );
   }
 
@@ -45,13 +43,7 @@ export function MaxPainGauge({ chain, spot, maxPainStrike, pcrValue }: MaxPainGa
   const painReduction = painAtAtm > 0 ? Math.max(0, ((painAtAtm - painAtMax) / painAtAtm) * 100) : 0;
 
   return (
-    <section className="card card--wide">
-      <div className="card__header">
-        <div>
-          <h2>Max Pain</h2>
-        </div>
-      </div>
-
+    <ExpandableCard title="Max Pain" className="card--wide">
       <div className="maxpain__top">
         <div>
           <div className="stat-label">Max pain strike</div>
@@ -97,6 +89,6 @@ export function MaxPainGauge({ chain, spot, maxPainStrike, pcrValue }: MaxPainGa
           {formatCompact(painAtMax)} ({painReduction.toFixed(1)}% lower)
         </span>
       </div>
-    </section>
+    </ExpandableCard>
   );
 }

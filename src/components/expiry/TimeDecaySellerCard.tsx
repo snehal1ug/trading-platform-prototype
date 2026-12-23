@@ -1,5 +1,6 @@
 import { formatINR, formatWhole } from "../../lib/format";
 import { decayCurve } from "../../lib/optionsMath";
+import { ExpandableCard } from "../system/ExpandableCard";
 
 interface TimeDecaySellerCardProps {
   startPremium: number;
@@ -14,13 +15,7 @@ export function TimeDecaySellerCard({ startPremium, daysToExpiry, atmStrike, spo
   const finalPoint = points[points.length - 1];
 
   return (
-    <section className="card card--decay">
-      <div className="card__header">
-        <div>
-          <h2>Time-Decay Seller View</h2>
-        </div>
-      </div>
-
+    <ExpandableCard title="Time-Decay Seller View" cardId="time-decay" className="card--decay">
       <div className="decay-layout">
         <div className="decay-list">
           {points.map((point) => {
@@ -48,6 +43,6 @@ export function TimeDecaySellerCard({ startPremium, daysToExpiry, atmStrike, spo
           </span>
         </div>
       </div>
-    </section>
+    </ExpandableCard>
   );
 }

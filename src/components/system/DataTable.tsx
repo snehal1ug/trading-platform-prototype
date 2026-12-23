@@ -6,6 +6,8 @@ export interface DataColumn<T> {
   render: (row: T) => ReactNode;
   align?: "left" | "right" | "center";
   className?: string;
+  /** Optional per-row cell class (e.g. ITM/OTM shading). */
+  cellClassName?: (row: T) => string;
 }
 
 interface DataTableProps<T> {
@@ -84,11 +86,18 @@ export function DataTable<T>({
           <tbody>
             {rows.map((row) => (
               <tr key={rowKey(row)} className={rowClassName ? rowClassName(row) : undefined}>
-                {columns.map((column) => (
-                  <td key={column.key} data-label={column.label} className={`align-${column.align ?? "right"} ${column.className ?? ""}`}>
-                    {column.render(row)}
-                  </td>
-                ))}
+                {columns.map((column) => {
+                  const cellExtra = column.cellClassName ? column.cellClassName(row) : "";
+                  return (
+                    <td
+                      key={column.key}
+                      data-label={column.label}
+                      className={`align-${column.align ?? "right"} ${column.className ?? ""} ${cellExtra}`.trim()}
+                    >
+                      {column.render(row)}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
