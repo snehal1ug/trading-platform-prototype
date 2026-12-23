@@ -20,7 +20,7 @@ Requires Node 24+ (uses built-in `node:sqlite` and `node:test`; no native build 
 
 ## Laptop test steps (step-by-step)
 1. `git clone https://github.com/snehal1ug/trading-platform-prototype.git && cd trading-platform-prototype`
-2. `npm install` then `npm run validate` — expect secret scan 0 findings, 0 TypeScript errors, 74 Vitest tests + 6 node:test checks passing, and a production build.
+2. `npm install` then `npm run validate` — expect secret scan 0 findings, 0 TypeScript errors, 83 Vitest tests + 8 node:test checks passing, and a production build.
 3. `npm run db:migrate` — applies migrations `0001`–`0010` into `data/trading-platform.db` (gitignored).
 4. Terminal A: `npm run server` (API at `http://127.0.0.1:8787`). Check `curl http://127.0.0.1:8787/api/health` → `liveOrdersLocked: true`, `paperOnly: true`.
 5. Terminal B: `npm run dev`, open `http://localhost:5173`.

@@ -49,9 +49,9 @@ export const REAL_STRATEGIES = [
   },
 ];
 
-function round(value, digits = 2) {
+function round(value, digits = 2, fallback = 0) {
   const factor = 10 ** digits;
-  return Math.round((Number.isFinite(value) ? value : 0) * factor) / factor;
+  return Math.round((Number.isFinite(value) ? value : fallback) * factor) / factor;
 }
 
 function toIsoDate(date) {
@@ -328,14 +328,47 @@ function signalFor(strategyId, i, bars, optionStats) {
 /* Metrics                                                             */
 /* ------------------------------------------------------------------ */
 
+export function normalizeRealBacktestOptions(options = {}) {
+  const {
+    instrument = "NIFTY",
+    strategyId = "all",
+    years = 5,
+    startEquity = 1_000_000,
+    brokeragePerTrade = 50,
+    slippageBps = 5,
+  } = options;
+  if (!REAL_INSTRUMENTS.includes(instrument)) {
+    throw new Error(`instrument must be one of: ${REAL_INSTRUMENTS.join(", ")}.`);
+  }
+  if (!Number.isFinite(years) || !Number.isInteger(years) || years < 1 || years > 10) {
+    throw new Error("years must be between 1 and 10.");
+  }
+  if (!Number.isFinite(startEquity) || startEquity < 10_000) {
+    throw new Error("startEquity must be at least 10000.");
+  }
+  if (!Number.isFinite(brokeragePerTrade) || brokeragePerTrade < 0 || brokeragePerTrade > 10_000) {
+    throw new Error("brokeragePerTrade must be between 0 and 10000.");
+  }
+  if (!Number.isFinite(slippageBps) || slippageBps < 0 || slippageBps > 500) {
+    throw new Error("slippageBps must be between 0 and 500.");
+  }
+  if (strategyId !== "all" && !REAL_STRATEGIES.some((item) => item.id === strategyId)) {
+    throw new Error(`strategyId must be one of: all, ${REAL_STRATEGIES.map((item) => item.id).join(", ")}.`);
+  }
+  return { instrument, strategyId, years, startEquity, brokeragePerTrade, slippageBps };
+}
+
 function computeMetrics({ trades, equityCurve, startEquity, years }) {
   const finalEquity = equityCurve.length ? equityCurve[equityCurve.length - 1].equity : startEquity;
   const wins = trades.filter((trade) => trade.pnl > 0);
   const losses = trades.filter((trade) => trade.pnl <= 0);
   const grossWin = wins.reduce((sum, trade) => sum + trade.pnl, 0);
   const grossLoss = Math.abs(losses.reduce((sum, trade) => sum + trade.pnl, 0));
-  const netReturnPct = ((finalEquity - startEquity) / startEquity) * 100;
-  const cagrPct = years > 0 ? (Math.pow(finalEquity / startEquity, 1 / years) - 1) * 100 : 0;
+  const netReturnPct = startEquity > 0 ? ((finalEquity - startEquity) / startEquity) * 100 : 0;
+  const cagrPct =
+    years > 0 && startEquity > 0 && finalEquity > 0
+      ? (Math.pow(finalEquity / startEquity, 1 / years) - 1) * 100
+      : 0;
   const returns = [];
   for (let i = 1; i < equityCurve.length; i += 1) {
     const prev = equityCurve[i - 1].equity;
@@ -346,13 +379,17 @@ function computeMetrics({ trades, equityCurve, startEquity, years }) {
     ? returns.reduce((sum, r) => sum + (r - mean) ** 2, 0) / Math.max(1, returns.length - 1)
     : 0;
   const std = Math.sqrt(variance);
-  const sharpe = std > 0 ? (mean / std) * Math.sqrt(252) : 0;
-  const maxDrawdownPct = equityCurve.reduce((max, point) => Math.max(max, point.drawdownPct), 0);
+  const rawSharpe = std > 0 ? (mean / std) * Math.sqrt(252) : 0;
+  const sharpe = Number.isFinite(rawSharpe) ? rawSharpe : 0;
+  const maxDrawdownPct = equityCurve.reduce(
+    (max, point) => (Number.isFinite(point.drawdownPct) ? Math.max(max, point.drawdownPct) : max),
+    0,
+  );
   const totalCosts = trades.reduce((sum, trade) => sum + trade.cost, 0);
   return {
     years: round(years, 2),
     startEquity,
-    finalEquity: round(finalEquity),
+    finalEquity: round(finalEquity, 2, startEquity),
     netReturnPct: round(netReturnPct),
     cagrPct: round(cagrPct),
     maxDrawdownPct: round(maxDrawdownPct),
@@ -392,7 +429,8 @@ function runStrategy({ strategyId, bars, optionStats, startEquity, brokeragePerT
     const cost = brokeragePerTrade + slippageCost;
     const grossPnl = notional * rawReturn * direction;
     const pnl = grossPnl - cost;
-    equity = Math.max(1, equity + pnl);
+    const nextEquity = equity + pnl;
+    equity = Number.isFinite(nextEquity) ? Math.max(1, nextEquity) : equity;
     peak = Math.max(peak, equity);
     const drawdown = peak > 0 ? ((peak - equity) / peak) * 100 : 0;
     maxDrawdown = Math.max(maxDrawdown, drawdown);
@@ -412,11 +450,10 @@ function runStrategy({ strategyId, bars, optionStats, startEquity, brokeragePerT
   const step = Math.max(1, Math.ceil(dailyCurve.length / 400));
   const equityCurve = dailyCurve.filter((_, idx) => idx % step === 0 || idx === dailyCurve.length - 1);
 
-  const yearsSpan = Math.max(
-    0.25,
+  const rawYearsSpan =
     (new Date(`${bars[bars.length - 1].date}T00:00:00Z`).getTime() - new Date(`${bars[0].date}T00:00:00Z`).getTime()) /
-      (365.25 * 86_400_000),
-  );
+    (365.25 * 86_400_000);
+  const yearsSpan = Number.isFinite(rawYearsSpan) ? Math.max(0.25, rawYearsSpan) : 0.25;
 
   const fullMetrics = computeMetrics({ trades, equityCurve, startEquity, years: yearsSpan });
 
@@ -482,20 +519,9 @@ function runStrategy({ strategyId, bars, optionStats, startEquity, brokeragePerT
   };
 }
 
-export function runRealBacktest(
-  db,
-  {
-    instrument = "NIFTY",
-    strategyId = "all",
-    years = 5,
-    startEquity = 1_000_000,
-    brokeragePerTrade = 50,
-    slippageBps = 5,
-  } = {},
-) {
-  if (!REAL_INSTRUMENTS.includes(instrument)) {
-    throw new Error(`instrument must be one of: ${REAL_INSTRUMENTS.join(", ")}`);
-  }
+export function runRealBacktest(db, options = {}) {
+  const { instrument, strategyId, years, startEquity, brokeragePerTrade, slippageBps } =
+    normalizeRealBacktestOptions(options);
   const maxRow = db
     .prepare(
       instrument === "Full F&O"
@@ -525,7 +551,7 @@ export function runRealBacktest(
     };
   }
 
-  const fromDate = shiftYears(maxDate, Math.min(10, Math.max(1, Number(years) || 5)));
+  const fromDate = shiftYears(maxDate, years);
   const bars = instrument === "Full F&O" ? loadFullFnoBars(db, fromDate, maxDate) : loadIndexBars(db, instrument, fromDate, maxDate);
   if (bars.length < 60) {
     return {
@@ -546,11 +572,7 @@ export function runRealBacktest(
   }
 
   const optionStats = loadOptionStats(db, instrument, bars);
-  const selected =
-    strategyId && strategyId !== "all"
-      ? REAL_STRATEGIES.filter((item) => item.id === strategyId)
-      : REAL_STRATEGIES;
-  if (!selected.length) throw new Error(`Unknown strategyId: ${strategyId}`);
+  const selected = strategyId === "all" ? REAL_STRATEGIES : REAL_STRATEGIES.filter((item) => item.id === strategyId);
 
   const results = selected.map((strategy) =>
     runStrategy({

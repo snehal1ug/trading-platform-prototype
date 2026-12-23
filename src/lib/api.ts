@@ -9,6 +9,8 @@
 
 const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? "").replace(/\/$/, "");
 
+export const BACKEND_UNAVAILABLE_MESSAGE = "Backend unavailable. Start it with `npm run server` and retry.";
+
 export class ApiError extends Error {
   status: number;
   payload: unknown;
@@ -51,17 +53,26 @@ export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promi
       }
     }
     if (!response.ok) {
-      const message =
-        (payload as { error?: string } | null)?.error ?? `Request failed with HTTP ${response.status}.`;
+      const payloadError =
+        payload !== null && typeof payload === "object" && typeof (payload as { error?: unknown }).error === "string"
+          ? (payload as { error: string }).error
+          : null;
+      // Dev-server proxies (and dead gateways) answer with an empty/HTML 5xx body when
+      // the API process is not running. Treat that as "backend offline" (status 0), not
+      // as a server bug the user needs to debug in DevTools.
+      if (response.status >= 500 && !payloadError) {
+        throw new ApiError(BACKEND_UNAVAILABLE_MESSAGE, 0, payload);
+      }
+      const message = payloadError ?? `Request failed with HTTP ${response.status}.`;
       throw new ApiError(message, response.status, payload);
     }
     return payload as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
     if (error instanceof DOMException && error.name === "AbortError") {
-      throw new ApiError("Request timed out.", 504);
+      throw new ApiError("Request timed out. Check that the backend is responsive and try again.", 504);
     }
-    throw new ApiError("Backend unavailable. Run `npm run server` (or `npm run dev:all`) and retry.", 0);
+    throw new ApiError(BACKEND_UNAVAILABLE_MESSAGE, 0);
   } finally {
     clearTimeout(timeout);
   }

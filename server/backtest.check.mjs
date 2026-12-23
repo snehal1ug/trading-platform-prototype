@@ -88,6 +88,63 @@ test("real backtest replays vault rows with costs, walk-forward split and leader
   // Unknown instrument rejected
   assert.throws(() => runRealBacktest(db, { instrument: "DOGE" }), /instrument must be one of/);
   assert.deepEqual(REAL_INSTRUMENTS, ["NIFTY", "BANKNIFTY", "Full F&O"]);
+
+  // All metrics stay finite and JSON-safe (no NaN/Infinity/null leaking to the UI)
+  for (const item of result.results) {
+    for (const [key, value] of Object.entries(item.metrics)) {
+      assert.ok(Number.isFinite(value), `${item.strategyId}.${key} = ${value}`);
+    }
+    for (const point of item.equityCurve) {
+      assert.ok(Number.isFinite(point.equity));
+      assert.ok(Number.isFinite(point.drawdownPct));
+    }
+  }
+  const serialized = JSON.stringify(result);
+  assert.doesNotMatch(serialized, /NaN|Infinity|:null/);
+  db.close();
+});
+
+test("real backtest validates options before touching the vault", () => {
+  const db = new DatabaseSync(":memory:");
+  migrate(db);
+  const cases = [
+    [{ years: 0 }, /years must be between 1 and 10/],
+    [{ years: 11 }, /years must be between 1 and 10/],
+    [{ years: 5.5 }, /years must be between 1 and 10/],
+    [{ years: Number.NaN }, /years must be between 1 and 10/],
+    [{ startEquity: 0 }, /startEquity must be at least 10000/],
+    [{ startEquity: -5000 }, /startEquity must be at least 10000/],
+    [{ startEquity: Number.NaN }, /startEquity must be at least 10000/],
+    [{ brokeragePerTrade: -1 }, /brokeragePerTrade must be between 0 and 10000/],
+    [{ brokeragePerTrade: 10001 }, /brokeragePerTrade must be between 0 and 10000/],
+    [{ brokeragePerTrade: Number.NaN }, /brokeragePerTrade must be between 0 and 10000/],
+    [{ slippageBps: -1 }, /slippageBps must be between 0 and 500/],
+    [{ slippageBps: 501 }, /slippageBps must be between 0 and 500/],
+    [{ strategyId: "bogus" }, /strategyId must be one of/],
+    [{ instrument: "DOGE" }, /instrument must be one of/],
+  ];
+  for (const [patch, pattern] of cases) {
+    assert.throws(() => runRealBacktest(db, { instrument: "NIFTY", strategyId: "all", years: 5, ...patch }), pattern);
+  }
+  db.close();
+});
+
+test("real backtest reports insufficient sessions without fabricating results", () => {
+  const db = new DatabaseSync(":memory:");
+  migrate(db);
+  const insert = db.prepare(
+    `INSERT INTO eod_fno (trade_date, instrument, symbol, expiry_date, strike, option_type, open, high, low, close, settle_price, contracts, value, open_interest, change_in_oi)
+     VALUES (?, 'FUTIDX', 'NIFTY', ?, 0, '', ?, ?, ?, ?, ?, 0, 0, 0, 0)`,
+  );
+  const start = new Date("2024-01-01T00:00:00Z");
+  for (let i = 0; i < 10; i += 1) {
+    const date = new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10);
+    insert.run(date, "2024-12-26", 22000 + i, 22100 + i, 21900 + i, 22050 + i, 22050 + i);
+  }
+  const result = runRealBacktest(db, { instrument: "NIFTY", years: 5 });
+  assert.equal(result.realData, false);
+  assert.equal(result.results.length, 0);
+  assert.match(result.message, /At least 60 sessions/);
   db.close();
 });
 

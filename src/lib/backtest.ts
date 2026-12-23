@@ -137,16 +137,33 @@ function monthLabel(monthIndex: number, startYear = 2021, startMonth = 0): strin
   return date.toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
 }
 
+/** Replace non-finite outputs with a safe fallback so the UI can never render NaN/Infinity. */
+function finiteOr(value: number, fallback = 0): number {
+  return Number.isFinite(value) ? value : fallback;
+}
+
 export function runSimulatedBacktest(
   strategyId: string,
   instrument: BacktestInstrument,
   options: { years?: number; startEquity?: number; seedSuffix?: string } = {},
 ): BacktestResult {
-  const strategy = BACKTEST_STRATEGIES.find((item) => item.id === strategyId) ?? BACKTEST_STRATEGIES[0];
   const config = BACKTEST_INSTRUMENTS[instrument];
+  if (!config) {
+    throw new Error(`Unknown backtest instrument: ${String(instrument)}.`);
+  }
+  const strategy = BACKTEST_STRATEGIES.find((item) => item.id === strategyId) ?? BACKTEST_STRATEGIES[0];
   const years = options.years ?? 5;
+  if (!Number.isFinite(years) || !Number.isInteger(years) || years < 1 || years > 10) {
+    throw new Error("Simulated window must be a whole number between 1 and 10 years.");
+  }
   const startEquity = options.startEquity ?? 1_000_000;
+  if (!Number.isFinite(startEquity) || startEquity <= 0) {
+    throw new Error("Simulated starting capital must be a positive number.");
+  }
   const months = years * 12;
+  if (!Number.isFinite(months) || months < 1) {
+    throw new Error("Simulated window produced no monthly bars.");
+  }
   const rand = mulberry32(hashString(`${strategy.id}:${instrument}:${options.seedSuffix ?? "base"}:${years}`));
 
   const monthlyEdge = (strategy.edgePct * config.edgeMultiplier) / 100;
@@ -161,7 +178,8 @@ export function runSimulatedBacktest(
   for (let m = 0; m < months; m += 1) {
     const shock = gaussian(rand) * monthlyVol;
     const r = monthlyEdge + shock;
-    equity = Math.max(1000, equity * (1 + r));
+    const nextEquity = equity * (1 + r);
+    equity = Number.isFinite(nextEquity) ? Math.max(1000, nextEquity) : equity;
     peak = Math.max(peak, equity);
     const drawdown = peak > 0 ? ((peak - equity) / peak) * 100 : 0;
     maxDrawdown = Math.max(maxDrawdown, drawdown);
@@ -169,24 +187,31 @@ export function runSimulatedBacktest(
     equityCurve.push({ label: monthLabel(m), equity: Number(equity.toFixed(0)), drawdownPct: drawdown });
   }
 
-  const mean = returns.reduce((sum, r) => sum + r, 0) / returns.length;
-  const variance = returns.reduce((sum, r) => sum + (r - mean) ** 2, 0) / Math.max(1, returns.length - 1);
+  const mean = returns.length ? returns.reduce((sum, r) => sum + r, 0) / returns.length : 0;
+  const variance = returns.length
+    ? returns.reduce((sum, r) => sum + (r - mean) ** 2, 0) / Math.max(1, returns.length - 1)
+    : 0;
   const std = Math.sqrt(variance);
-  const sharpe = std > 0 ? (mean / std) * Math.sqrt(12) : 0;
+  const rawSharpe = std > 0 ? (mean / std) * Math.sqrt(12) : 0;
+  const sharpe = finiteOr(rawSharpe);
 
   const trades = Math.max(1, Math.round(strategy.tradesPerMonth * months * (0.9 + rand() * 0.2)));
   // Win rate implied by edge and R:R: expectancy = p·RR − (1−p) = edge per trade.
   const avgTradeEdge = (monthlyEdge * months) / trades;
   const rawWinRate = (1 + avgTradeEdge) / (1 + strategy.rr);
-  const winRate = Math.max(0.2, Math.min(0.8, rawWinRate * (0.94 + rand() * 0.12)));
-  const wins = Math.round(trades * winRate);
+  const winRate = Math.max(0.2, Math.min(0.8, finiteOr(rawWinRate, 0.5) * (0.94 + rand() * 0.12)));
+  const wins = Math.min(trades, Math.max(0, Math.round(trades * winRate)));
   const losses = trades - wins;
   const avgWin = (startEquity * 0.012) / strategy.rr;
   const avgLoss = avgWin / strategy.rr;
-  const profitFactor = losses > 0 ? (wins * avgWin) / (losses * avgLoss) : wins > 0 ? 99 : 0;
+  const rawProfitFactor = losses > 0 ? (wins * avgWin) / (losses * avgLoss) : wins > 0 ? 99 : 0;
+  const profitFactor = finiteOr(rawProfitFactor);
 
-  const netReturnPct = ((equity - startEquity) / startEquity) * 100;
-  const cagrPct = (Math.pow(equity / startEquity, 1 / years) - 1) * 100;
+  const netReturnPct = finiteOr(((equity - startEquity) / startEquity) * 100);
+  const cagrPct =
+    years > 0 && equity > 0
+      ? finiteOr((Math.pow(equity / startEquity, 1 / years) - 1) * 100)
+      : 0;
 
   return {
     strategy,
@@ -194,15 +219,15 @@ export function runSimulatedBacktest(
     metrics: {
       years,
       startEquity,
-      finalEquity: equity,
+      finalEquity: finiteOr(equity, startEquity),
       netReturnPct,
       cagrPct,
-      maxDrawdownPct: maxDrawdown,
+      maxDrawdownPct: finiteOr(maxDrawdown),
       sharpe,
       trades,
       wins,
       losses,
-      winRatePct: winRate * 100,
+      winRatePct: finiteOr(winRate * 100),
       profitFactor,
     },
     equityCurve,

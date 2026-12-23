@@ -582,34 +582,21 @@ async function handleRequest(db, req, res, url) {
 
   if (path === "/api/backtest/run" && method === "POST") {
     const body = await readJsonBody(req);
-    const instrument = String(body.instrument ?? "NIFTY");
-    const strategyId = String(body.strategyId ?? "all");
-    const years = Number(body.years ?? 5);
-    const startEquity = Number(body.startEquity ?? 1_000_000);
-    const brokeragePerTrade = Number(body.brokeragePerTrade ?? 50);
-    const slippageBps = Number(body.slippageBps ?? 5);
-    if (!Number.isFinite(years) || years < 1 || years > 10) throw new ValidationError("years must be between 1 and 10.");
-    if (!Number.isFinite(startEquity) || startEquity < 10_000) throw new ValidationError("startEquity must be at least 10000.");
-    if (!Number.isFinite(brokeragePerTrade) || brokeragePerTrade < 0 || brokeragePerTrade > 10_000) {
-      throw new ValidationError("brokeragePerTrade must be between 0 and 10000.");
-    }
-    if (!Number.isFinite(slippageBps) || slippageBps < 0 || slippageBps > 500) {
-      throw new ValidationError("slippageBps must be between 0 and 500.");
-    }
+    const input = body !== null && typeof body === "object" ? body : {};
     try {
       const result = runRealBacktest(db, {
-        instrument,
-        strategyId,
-        years,
-        startEquity,
-        brokeragePerTrade,
-        slippageBps,
+        instrument: String(input.instrument ?? "NIFTY"),
+        strategyId: String(input.strategyId ?? "all"),
+        years: Number(input.years ?? 5),
+        startEquity: Number(input.startEquity ?? 1_000_000),
+        brokeragePerTrade: Number(input.brokeragePerTrade ?? 50),
+        slippageBps: Number(input.slippageBps ?? 5),
       });
       logAudit(
         db,
         "testing",
         result.realData ? "Real Data Vault backtest run" : "Backtest requested without vault data",
-        `${instrument} · ${strategyId} · ${result.bars} session(s) · ${result.realData ? `source: ${result.dataSource}` : "no results generated"}.`,
+        `${result.instrument} · ${result.strategyId} · ${result.bars} session(s) · ${result.realData ? `source: ${result.dataSource}` : "no results generated"}.`,
       );
       sendJson(res, 200, result);
     } catch (error) {

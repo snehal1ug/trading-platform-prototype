@@ -30,11 +30,13 @@ import {
   type BacktestResult,
   type LeaderboardRow,
 } from "../lib/backtest";
+import { validateRealBacktestInput, type RealBacktestField, type RealBacktestFieldErrors } from "../lib/backtestInput";
 import { formatCompact, formatINR } from "../lib/format";
 import { useTradingStore } from "../store/useTradingStore";
 import type { TestRun } from "../types/trade";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const VALIDATION_SUMMARY = "Backtest not started — fix the highlighted fields below.";
 
 const REAL_INSTRUMENTS: Array<{ id: string; label: string }> = [
   { id: "NIFTY", label: "NIFTY — index futures (FUTIDX) + OPTIDX chain stats" },
@@ -69,12 +71,13 @@ export function BacktestPage() {
   /* ---------- Real Data Vault backtest state ---------- */
   const [instrument, setInstrument] = useState("NIFTY");
   const [realStrategy, setRealStrategy] = useState("all");
-  const [years, setYears] = useState(5);
+  const [years, setYears] = useState("5");
   const [startEquity, setStartEquity] = useState("1000000");
   const [brokerage, setBrokerage] = useState("50");
   const [slippageBps, setSlippageBps] = useState("5");
   const [realResult, setRealResult] = useState<RealBacktestResponse | null>(null);
   const [realError, setRealError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<RealBacktestFieldErrors>({});
   const [realRunning, setRealRunning] = useState(false);
   const [selectedStrategyId, setSelectedStrategyId] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState<string | null>(null);
@@ -92,6 +95,7 @@ export function BacktestPage() {
     runSimulatedBacktest(BACKTEST_STRATEGIES[0].id, "NIFTY", { years: 5 }),
   );
   const [simRunning, setSimRunning] = useState(false);
+  const [simError, setSimError] = useState<string | null>(null);
 
   const loadVault = useCallback(async () => {
     setVaultLoading(true);
@@ -110,26 +114,52 @@ export function BacktestPage() {
     void loadVault();
   }, [loadVault]);
 
+  const clearFieldError = useCallback((field: RealBacktestField) => {
+    setFieldErrors((previous) => {
+      if (!previous[field]) return previous;
+      const next = { ...previous };
+      delete next[field];
+      return next;
+    });
+    setRealError((current) => (current === VALIDATION_SUMMARY ? null : current));
+  }, []);
+
   const runRealBacktest = async () => {
-    setRealRunning(true);
-    setRealError(null);
     setSavedNote(null);
     setSaveError(null);
+    const { values, errors } = validateRealBacktestInput({
+      instrument,
+      strategyId: realStrategy,
+      years,
+      startEquity,
+      brokeragePerTrade: brokerage,
+      slippageBps,
+    });
+    setFieldErrors(errors);
+    if (!values) {
+      setRealResult(null);
+      setRealError(VALIDATION_SUMMARY);
+      return;
+    }
+    setRealError(null);
+    setRealRunning(true);
     try {
       const result = await runServerBacktest({
-        instrument,
-        strategyId: realStrategy,
-        years,
-        startEquity: Number(startEquity),
-        brokeragePerTrade: Number(brokerage),
-        slippageBps: Number(slippageBps),
+        instrument: values.instrument,
+        strategyId: values.strategyId,
+        years: values.years,
+        startEquity: values.startEquity,
+        brokeragePerTrade: values.brokeragePerTrade,
+        slippageBps: values.slippageBps,
       });
       setRealResult(result);
       setSelectedStrategyId(result.results[0]?.strategyId ?? null);
       void loadVault();
     } catch (error) {
       setRealResult(null);
-      setRealError(error instanceof Error ? error.message : "Backtest request failed.");
+      setRealError(
+        `Backtest failed: ${error instanceof Error ? error.message : "Could not complete the backtest. Check the inputs and try again."}`,
+      );
     } finally {
       setRealRunning(false);
     }
@@ -138,9 +168,16 @@ export function BacktestPage() {
   const runSimBacktest = () => {
     setSimRunning(true);
     setSavedNote(null);
+    setSimError(null);
     window.setTimeout(() => {
-      setSimResult(runSimulatedBacktest(simStrategyId, simInstrument, { years: simYears }));
-      setSimRunning(false);
+      try {
+        setSimResult(runSimulatedBacktest(simStrategyId, simInstrument, { years: simYears }));
+      } catch (error) {
+        setSimResult(null);
+        setSimError(error instanceof Error ? error.message : "Could not run the simulation.");
+      } finally {
+        setSimRunning(false);
+      }
     }, 420);
   };
 
@@ -160,7 +197,7 @@ export function BacktestPage() {
       cagr: strategy.metrics.cagrPct,
       maxDd: strategy.metrics.maxDrawdownPct,
       profitFactor: strategy.metrics.profitFactor,
-      sharpe: strategy.metrics.sharpe,
+      sharpe: Math.min(100, Math.max(-100, Number.isFinite(strategy.metrics.sharpe) ? strategy.metrics.sharpe : 0)),
       testReturn: testScore(strategy.metrics.sharpe, strategy.metrics.maxDrawdownPct),
       verdict: strategy.verdict,
       notes: `${strategy.proven ? "Walk-forward proven (OOS thresholds met)" : "Not proven"} · ${realResult.from} → ${realResult.to} · split ${realResult.splitDate} · costs brokerage ₹${realResult.costs.brokeragePerTrade}/trade + slippage ${realResult.costs.slippageBps} bps.`,
@@ -253,6 +290,18 @@ export function BacktestPage() {
   const simLeaderboard = useMemo(() => buildLeaderboard(simInstrument, simYears), [simInstrument, simYears]);
   const simSelectedStrategy = BACKTEST_STRATEGIES.find((item) => item.id === simStrategyId) ?? BACKTEST_STRATEGIES[0];
 
+  const loadSimStrategy = (strategyId: string) => {
+    setSimStrategyId(strategyId);
+    setSavedNote(null);
+    setSimError(null);
+    try {
+      setSimResult(runSimulatedBacktest(strategyId, simInstrument, { years: simYears }));
+    } catch (error) {
+      setSimResult(null);
+      setSimError(error instanceof Error ? error.message : "Could not load the simulated strategy.");
+    }
+  };
+
   const simLeaderboardColumns: Array<DataColumn<LeaderboardRow>> = [
     { key: "rank", label: "#", align: "left", render: (row) => <strong>#{row.rank}</strong> },
     { key: "strategy", label: "Strategy", align: "left", render: (row) => row.strategyName },
@@ -275,11 +324,7 @@ export function BacktestPage() {
         <button
           type="button"
           className="btn-secondary btn-sm"
-          onClick={() => {
-            setSimStrategyId(row.strategyId);
-            setSimResult(runSimulatedBacktest(row.strategyId, simInstrument, { years: simYears }));
-            setSavedNote(null);
-          }}
+          onClick={() => loadSimStrategy(row.strategyId)}
         >
           Load
         </button>
@@ -314,7 +359,8 @@ export function BacktestPage() {
   ];
 
   const simMetrics = simResult?.metrics;
-  const vaultReady = Boolean(vault?.realDataLoaded);
+  const fnoRows = vault?.counts.fno ?? 0;
+  const vaultReady = fnoRows > 0;
 
   return (
     <div className="page">
@@ -345,12 +391,12 @@ export function BacktestPage() {
             <button type="button" className="btn-secondary btn-sm" onClick={() => void loadVault()} disabled={vaultLoading}>
               {vaultLoading ? "Refreshing…" : "Refresh status"}
             </button>
-            <DataBadge label={vaultReady ? "Real data loaded" : "Empty vault"} />
+            <DataBadge label={vaultError ? "Vault unavailable" : vaultReady ? "F&O data loaded" : "No F&O data"} />
           </div>
         </div>
         {vaultError ? (
-          <div className="empty-state">
-            {vaultError} Start the backend with <code>npm run server</code> to check the Data Vault.
+          <div className="empty-state" role="alert">
+            Could not load Data Vault status. {vaultError}
           </div>
         ) : vault ? (
           <>
@@ -373,21 +419,24 @@ export function BacktestPage() {
                 <div className="stat-hint">{vault.filesStored} file(s) stored</div>
               </div>
               <div className="stat-card stat-card--bare">
-                <div className="stat-label">Real data loaded</div>
-                <div className={`stat-value stat-value--sm ${vault.realDataLoaded ? "text-up" : "text-down"}`}>
-                  {vault.realDataLoaded ? "Yes" : "No"}
+                <div className="stat-label">Backtest data ready</div>
+                <div className={`stat-value stat-value--sm ${vaultReady ? "text-up" : "text-down"}`}>
+                  {vaultReady ? "Yes" : "No"}
                 </div>
-                <div className="stat-hint">Corporate actions {vault.counts.corporateActions} · lot sizes {vault.counts.lotSizes}</div>
+                <div className="stat-hint">
+                  F&amp;O rows · cash {vault.counts.cash.toLocaleString("en-IN")} · corporate actions{" "}
+                  {vault.counts.corporateActions} · lot sizes {vault.counts.lotSizes}
+                </div>
               </div>
             </div>
-            {!vault.realDataLoaded ? (
+            {!vaultReady ? (
               <div className="empty-state">
-                No bhavcopy data imported yet. Load real data from the repo root:
+                No F&amp;O bhavcopy rows imported yet, so real backtests cannot run. Load data from the repo root:
                 <pre className="pine-code">
-                  <code>{`npm run db:migrate\nnpm run vault:ingest -- --kind all --from 2021-01-01 --to 2026-12-31 --limit 50\nnpm run vault:ingest -- --status`}</code>
+                  <code>{`npm run db:migrate\nnpm run vault:ingest -- --kind fno --from 2021-01-01 --to 2026-12-31 --limit 50\nnpm run vault:ingest -- --status`}</code>
                 </pre>
-                Backtests below refuse to fabricate results until sessions are present. Use the model-simulated lab at
-                the bottom of this page for clearly-labelled practice only.
+                Backtests below refuse to fabricate results until F&amp;O sessions are present. Use the model-simulated lab
+                at the bottom of this page for clearly-labelled practice only.
               </div>
             ) : null}
           </>
@@ -411,41 +460,138 @@ export function BacktestPage() {
           <DataBadge label="Real data only" />
         </div>
         <div className="provider-form">
-          <label className="field">
+          <label className={`field${fieldErrors.instrument ? " field--invalid" : ""}`}>
             <span>Instrument</span>
-            <select value={instrument} onChange={(event) => setInstrument(event.target.value)}>
+            <select
+              value={instrument}
+              aria-invalid={fieldErrors.instrument ? true : undefined}
+              aria-describedby={fieldErrors.instrument ? "backtest-instrument-error" : undefined}
+              onChange={(event) => {
+                setInstrument(event.target.value);
+                clearFieldError("instrument");
+              }}
+            >
               {REAL_INSTRUMENTS.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.label}
                 </option>
               ))}
             </select>
+            {fieldErrors.instrument ? (
+              <span id="backtest-instrument-error" className="field__error" role="alert">
+                {fieldErrors.instrument}
+              </span>
+            ) : null}
           </label>
-          <label className="field">
+          <label className={`field${fieldErrors.strategyId ? " field--invalid" : ""}`}>
             <span>Strategy</span>
-            <select value={realStrategy} onChange={(event) => setRealStrategy(event.target.value)}>
+            <select
+              value={realStrategy}
+              aria-invalid={fieldErrors.strategyId ? true : undefined}
+              aria-describedby={fieldErrors.strategyId ? "backtest-strategy-error" : undefined}
+              onChange={(event) => {
+                setRealStrategy(event.target.value);
+                clearFieldError("strategyId");
+              }}
+            >
               {REAL_STRATEGIES.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>
               ))}
             </select>
+            {fieldErrors.strategyId ? (
+              <span id="backtest-strategy-error" className="field__error" role="alert">
+                {fieldErrors.strategyId}
+              </span>
+            ) : null}
           </label>
-          <label className="field">
+          <label className={`field${fieldErrors.years ? " field--invalid" : ""}`}>
             <span>Window (years)</span>
-            <input type="number" min={1} max={10} step={1} value={years} onChange={(event) => setYears(Number(event.target.value))} />
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={10}
+              step={1}
+              value={years}
+              aria-invalid={fieldErrors.years ? true : undefined}
+              aria-describedby={fieldErrors.years ? "backtest-years-error" : undefined}
+              onChange={(event) => {
+                setYears(event.target.value);
+                clearFieldError("years");
+              }}
+            />
+            {fieldErrors.years ? (
+              <span id="backtest-years-error" className="field__error" role="alert">
+                {fieldErrors.years}
+              </span>
+            ) : null}
           </label>
-          <label className="field">
+          <label className={`field${fieldErrors.startEquity ? " field--invalid" : ""}`}>
             <span>Starting capital (₹)</span>
-            <input type="number" min={10000} step={10000} value={startEquity} onChange={(event) => setStartEquity(event.target.value)} />
+            <input
+              type="number"
+              inputMode="numeric"
+              min={10000}
+              step={10000}
+              value={startEquity}
+              aria-invalid={fieldErrors.startEquity ? true : undefined}
+              aria-describedby={fieldErrors.startEquity ? "backtest-start-equity-error" : undefined}
+              onChange={(event) => {
+                setStartEquity(event.target.value);
+                clearFieldError("startEquity");
+              }}
+            />
+            {fieldErrors.startEquity ? (
+              <span id="backtest-start-equity-error" className="field__error" role="alert">
+                {fieldErrors.startEquity}
+              </span>
+            ) : null}
           </label>
-          <label className="field">
+          <label className={`field${fieldErrors.brokeragePerTrade ? " field--invalid" : ""}`}>
             <span>Brokerage per trade (₹)</span>
-            <input type="number" min={0} step={5} value={brokerage} onChange={(event) => setBrokerage(event.target.value)} />
+            <input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={10000}
+              step={5}
+              value={brokerage}
+              aria-invalid={fieldErrors.brokeragePerTrade ? true : undefined}
+              aria-describedby={fieldErrors.brokeragePerTrade ? "backtest-brokerage-error" : undefined}
+              onChange={(event) => {
+                setBrokerage(event.target.value);
+                clearFieldError("brokeragePerTrade");
+              }}
+            />
+            {fieldErrors.brokeragePerTrade ? (
+              <span id="backtest-brokerage-error" className="field__error" role="alert">
+                {fieldErrors.brokeragePerTrade}
+              </span>
+            ) : null}
           </label>
-          <label className="field">
+          <label className={`field${fieldErrors.slippageBps ? " field--invalid" : ""}`}>
             <span>Slippage (bps)</span>
-            <input type="number" min={0} max={500} step={1} value={slippageBps} onChange={(event) => setSlippageBps(event.target.value)} />
+            <input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={500}
+              step={1}
+              value={slippageBps}
+              aria-invalid={fieldErrors.slippageBps ? true : undefined}
+              aria-describedby={fieldErrors.slippageBps ? "backtest-slippage-error" : undefined}
+              onChange={(event) => {
+                setSlippageBps(event.target.value);
+                clearFieldError("slippageBps");
+              }}
+            />
+            {fieldErrors.slippageBps ? (
+              <span id="backtest-slippage-error" className="field__error" role="alert">
+                {fieldErrors.slippageBps}
+              </span>
+            ) : null}
           </label>
         </div>
         <div className="modal__actions">
@@ -453,13 +599,13 @@ export function BacktestPage() {
             {realRunning ? "Replaying Data Vault…" : "Run real backtest"}
           </button>
           <span className="stat-hint">
-            Costs modelled: ₹{brokerage || "0"}/trade + {slippageBps || "0"} bps slippage per side. Proven requires OOS
-            trades ≥ 10, OOS net &gt; 0, OOS Sharpe ≥ 0.5 and profit factor ≥ 1.2.
+            Costs modelled: ₹{brokerage.trim() || "0"}/trade + {slippageBps.trim() || "0"} bps slippage per side. Proven
+            requires OOS trades ≥ 10, OOS net &gt; 0, OOS Sharpe ≥ 0.5 and profit factor ≥ 1.2.
           </span>
         </div>
         {realError ? (
-          <p className="form-error">
-            Backtest failed: {realError}. Check that the backend is running and the Data Vault is reachable.
+          <p className="form-error" role="alert">
+            {realError}
           </p>
         ) : null}
         {realRunning ? (
@@ -747,6 +893,11 @@ export function BacktestPage() {
           </button>
         </div>
         <p className="stat-hint">{simSelectedStrategy.description}</p>
+        {simError ? (
+          <p className="form-error" role="alert">
+            Simulation failed: {simError}
+          </p>
+        ) : null}
 
         {simRunning ? (
           <div className="skeleton-grid" aria-busy="true">

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BACKTEST_INSTRUMENTS, BACKTEST_STRATEGIES, buildLeaderboard, runSimulatedBacktest } from "./backtest";
+import {
+  BACKTEST_INSTRUMENTS,
+  BACKTEST_STRATEGIES,
+  buildLeaderboard,
+  runSimulatedBacktest,
+  type BacktestInstrument,
+} from "./backtest";
 
 describe("simulated backtest engine", () => {
   it("is deterministic for the same inputs", () => {
@@ -39,5 +45,35 @@ describe("simulated backtest engine", () => {
       expect(rows[i - 1].sharpe).toBeGreaterThanOrEqual(rows[i].sharpe);
     }
     expect(Object.keys(BACKTEST_INSTRUMENTS)).toEqual(["NIFTY", "BANKNIFTY", "Full F&O"]);
+  });
+
+  it("rejects empty windows, invalid capital and unknown instruments with clear errors", () => {
+    expect(() => runSimulatedBacktest("max-pain-pin", "NIFTY", { years: 0 })).toThrow(/whole number between 1 and 10/);
+    expect(() => runSimulatedBacktest("max-pain-pin", "NIFTY", { years: -1 })).toThrow(/whole number between 1 and 10/);
+    expect(() => runSimulatedBacktest("max-pain-pin", "NIFTY", { years: Number.NaN })).toThrow(
+      /whole number between 1 and 10/,
+    );
+    expect(() => runSimulatedBacktest("max-pain-pin", "NIFTY", { years: 2.5 })).toThrow(/whole number between 1 and 10/);
+    expect(() => runSimulatedBacktest("max-pain-pin", "NIFTY", { startEquity: 0 })).toThrow(/positive number/);
+    expect(() => runSimulatedBacktest("max-pain-pin", "NIFTY", { startEquity: -500 })).toThrow(/positive number/);
+    expect(() => runSimulatedBacktest("max-pain-pin", "NIFTY", { startEquity: Number.NaN })).toThrow(/positive number/);
+    expect(() => runSimulatedBacktest("max-pain-pin", "DOGE" as BacktestInstrument)).toThrow(/Unknown backtest instrument/);
+  });
+
+  it("never emits NaN or Infinity in simulated metrics or equity points", () => {
+    for (const instrument of Object.keys(BACKTEST_INSTRUMENTS) as BacktestInstrument[]) {
+      for (const strategy of BACKTEST_STRATEGIES) {
+        for (const years of [1, 3, 5, 10]) {
+          const result = runSimulatedBacktest(strategy.id, instrument, { years });
+          for (const [key, value] of Object.entries(result.metrics)) {
+            expect(Number.isFinite(value), `${strategy.id}.${instrument}.${key} = ${value}`).toBe(true);
+          }
+          for (const point of result.equityCurve) {
+            expect(Number.isFinite(point.equity)).toBe(true);
+            expect(Number.isFinite(point.drawdownPct)).toBe(true);
+          }
+        }
+      }
+    }
   });
 });
