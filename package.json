@@ -7,14 +7,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && node --test server/db.check.mjs server/vault.check.mjs server/backtest.check.mjs",
+    "test": "vitest run && node --test server/db.check.mjs server/vault.check.mjs server/vaultFetch.check.mjs server/backtest.check.mjs",
     "test:watch": "vitest",
     "server": "node server/index.mjs",
     "db:migrate": "node server/migrate.mjs",
     "secret-scan": "node scripts/secret-scan.mjs",
     "preview": "vite preview",
     "validate": "node scripts/secret-scan.mjs && npm run typecheck && npm test && npm run build",
-    "test:server": "node --test server/db.check.mjs server/vault.check.mjs server/backtest.check.mjs",
+    "test:server": "node --test server/db.check.mjs server/vault.check.mjs server/vaultFetch.check.mjs server/backtest.check.mjs",
     "vault:ingest": "node scripts/vault-ingest.mjs"
   },
   "dependencies": {

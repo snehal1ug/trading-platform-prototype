@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { DEFAULT_DB_PATH, migrate, openDatabase } from "./db.mjs";
 import { vaultStatus } from "./vault.mjs";
+import { fetchBhavcopyDate, normalizeVaultFetchRequest } from "./vaultFetch.mjs";
 import { AiProxyError, chatWithFallback, fetchProviderModels } from "./ai.mjs";
 import { runRealBacktest } from "./backtest.mjs";
 import {
@@ -17,6 +18,7 @@ import {
   connectorStatus,
   fetchLiveOptionChain,
   fetchLiveQuotes,
+  selectLiveConnectors,
 } from "./connectors.mjs";
 import {
   AUDIT_CATEGORIES,
@@ -37,6 +39,7 @@ import {
 const MAX_BODY_BYTES = 128 * 1024;
 const DEFAULT_PORT = 8787;
 const DIST_DIR = resolve(process.cwd(), "dist");
+const pendingVaultFetches = new Set();
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -520,10 +523,15 @@ async function handleRequest(db, req, res, url) {
       dhanClientId: String(req.headers["x-dhan-client-id"] || req.headers["x-broker-client-id"] || ""),
     };
     try {
-      const result = await fetchLiveQuotes({
-        symbols: body.symbols,
+      const connectors = selectLiveConnectors({
+        requested: body.broker,
         primary: broker?.primary_broker ?? "upstox",
         backup: broker?.backup_broker ?? "dhan",
+      });
+      const result = await fetchLiveQuotes({
+        symbols: body.symbols,
+        primary: connectors.primary,
+        backup: connectors.backup,
         tokens,
         timeoutMs: 8000,
       });
@@ -531,7 +539,7 @@ async function handleRequest(db, req, res, url) {
         db,
         "broker",
         "Live read-only quotes fetched",
-        `Source ${result.source}${result.fallbackUsed ? " (backup fallback used)" : ""} · ${result.data.length} instrument(s). Tokens not stored or logged.`,
+        `Source ${result.source}${result.fallbackUsed ? " (backup fallback used)" : ""} · chosen ${connectors.primary} · ${result.data.length} instrument(s). Tokens not stored or logged.`,
       );
       sendJson(res, 200, result);
     } catch (error) {
@@ -553,11 +561,16 @@ async function handleRequest(db, req, res, url) {
       dhanClientId: String(req.headers["x-dhan-client-id"] || req.headers["x-broker-client-id"] || ""),
     };
     try {
+      const connectors = selectLiveConnectors({
+        requested: body.broker,
+        primary: broker?.primary_broker ?? "upstox",
+        backup: broker?.backup_broker ?? "dhan",
+      });
       const result = await fetchLiveOptionChain({
         symbol: body.symbol,
         expiry: body.expiry,
-        primary: broker?.primary_broker ?? "upstox",
-        backup: broker?.backup_broker ?? "dhan",
+        primary: connectors.primary,
+        backup: connectors.backup,
         tokens,
         timeoutMs: 8000,
       });
@@ -565,7 +578,7 @@ async function handleRequest(db, req, res, url) {
         db,
         "broker",
         "Live read-only option chain fetched",
-        `Source ${result.source}${result.fallbackUsed ? " (backup fallback used)" : ""} · ${result.data.chain.length} strike(s). Tokens not stored or logged.`,
+        `Source ${result.source}${result.fallbackUsed ? " (backup fallback used)" : ""} · chosen ${connectors.primary} · ${result.data.chain.length} strike(s). Tokens not stored or logged.`,
       );
       sendJson(res, 200, result);
     } catch (error) {
@@ -661,6 +674,45 @@ async function handleRequest(db, req, res, url) {
 
   if (path === "/api/vault/status" && method === "GET") {
     sendJson(res, 200, vaultStatus(db));
+    return;
+  }
+
+  if (path === "/api/vault/fetch" && method === "POST") {
+    ensureUnlocked(db);
+    const request = normalizeVaultFetchRequest(await readJsonBody(req));
+    if (pendingVaultFetches.has(request.date)) {
+      throw Object.assign(new Error(`An NSE bhavcopy fetch for ${request.date} is already in progress.`), {
+        status: 409,
+      });
+    }
+    pendingVaultFetches.add(request.date);
+    try {
+      const results = [];
+      for (const kind of request.kinds) {
+        results.push(await fetchBhavcopyDate(db, { kind, tradeDate: request.date, force: request.force }));
+      }
+      const summary = {
+        stored: results.filter((result) => result.status === "stored").length,
+        skipped: results.filter((result) => result.status === "skipped").length,
+        failed: results.filter((result) => result.status === "failed").length,
+        rows: results.reduce((total, result) => total + (result.rows || 0), 0),
+      };
+      logAudit(
+        db,
+        "testing",
+        summary.failed ? "NSE bhavcopy fetch had failures" : "NSE bhavcopy fetched",
+        `${request.date} · ${request.kind} · stored ${summary.stored}, skipped ${summary.skipped}, failed ${summary.failed}, rows ${summary.rows}.`,
+      );
+      sendJson(res, 200, {
+        date: request.date,
+        kind: request.kind,
+        results,
+        ...summary,
+        vault: vaultStatus(db),
+      });
+    } finally {
+      pendingVaultFetches.delete(request.date);
+    }
     return;
   }
 

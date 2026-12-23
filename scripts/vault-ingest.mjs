@@ -20,8 +20,6 @@ import { readFileSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { DEFAULT_DB_PATH, migrate, openDatabase } from "../server/db.mjs";
 import {
-  extractZipEntries,
-  filenameFromUrl,
   eachWeekday,
   importCashRows,
   importCorporateActions,
@@ -29,7 +27,6 @@ import {
   importFnoRows,
   importLotSizes,
   isValidIsoDate,
-  nseUrlsFor,
   parseCashBhavcopy,
   parseCorporateActionsCsv,
   parseExpiryCalendarCsv,
@@ -37,9 +34,9 @@ import {
   parseLotSizesCsv,
   sha256Hex,
   toIsoDate,
-  upsertVaultFile,
   vaultStatus,
 } from "../server/vault.mjs";
+import { extractCsvFromBuffer, fetchBhavcopyDate } from "../server/vaultFetch.mjs";
 
 const OLD_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -82,16 +79,6 @@ function detectKindAndDate(filename) {
     }
   }
   return { kind, tradeDate };
-}
-
-function extractCsvFromBuffer(buffer, filename) {
-  if (filename.toLowerCase().endsWith(".zip") || buffer[0] === 0x50) {
-    const entries = extractZipEntries(buffer);
-    const csvEntry = [...entries.entries()].find(([name]) => name.toLowerCase().endsWith(".csv"));
-    if (!csvEntry) throw new Error("ZIP archive contains no CSV file.");
-    return csvEntry[1].toString("utf8");
-  }
-  return buffer.toString("utf8");
 }
 
 function importParsed(db, kind, csvText, meta) {
@@ -145,74 +132,6 @@ function importLocalFile(db, args) {
   return result;
 }
 
-async function fetchBuffer(url) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
-  try {
-    const response = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
-        Accept: "*/*",
-        "Accept-Language": "en-US,en;q=0.9",
-        Referer: "https://www.nseindia.com/",
-      },
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
-    return Buffer.from(await response.arrayBuffer());
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function fetchDate(db, kind, tradeDate, force) {
-  const urls = nseUrlsFor(kind, tradeDate);
-  const filename = filenameFromUrl(urls[0]);
-  const existing = db.prepare("SELECT status FROM vault_files WHERE kind = ? AND filename = ?").get(kind, filename);
-  if (existing?.status === "stored" && !force) {
-    return { status: "skipped", rows: 0, filename };
-  }
-
-  let lastError = null;
-  for (const url of urls) {
-    try {
-      const buffer = await fetchBuffer(url);
-      const csvText = extractCsvFromBuffer(buffer, filename);
-      const downloadedAt = new Date().toISOString();
-      const meta = {
-        kind,
-        tradeDate,
-        filename,
-        source: "NSE archive",
-        sourceUrl: url,
-        downloadedAt,
-        sha256: sha256Hex(buffer),
-        bytes: buffer.length,
-      };
-      const result = importParsed(db, kind, csvText, meta);
-      return { status: "stored", rows: result.rowsImported, filename, url };
-    } catch (error) {
-      lastError = error;
-    }
-  }
-
-  const message = lastError instanceof Error ? lastError.message : String(lastError);
-  upsertVaultFile(db, {
-    kind,
-    tradeDate,
-    filename,
-    source: "NSE archive",
-    sourceUrl: urls[0],
-    downloadedAt: new Date().toISOString(),
-    sha256: "",
-    bytes: 0,
-    rowsImported: 0,
-    status: "failed",
-    error: message.slice(0, 300),
-  });
-  return { status: "failed", rows: 0, filename, error: message };
-}
-
 async function fetchRange(db, args) {
   const kindArg = args.kind && args.kind !== true ? args.kind : "all";
   const kinds = kindArg === "all" ? ["cash", "fno"] : [kindArg];
@@ -239,7 +158,7 @@ async function fetchRange(db, args) {
   outer: for (const tradeDate of dates) {
     for (const kind of kinds) {
       if (attempted >= limit) break outer;
-      const result = await fetchDate(db, kind, tradeDate, force);
+      const result = await fetchBhavcopyDate(db, { kind, tradeDate, force });
       attempted += 1;
       if (result.status === "stored") {
         summary.stored += 1;

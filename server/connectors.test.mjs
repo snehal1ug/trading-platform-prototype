@@ -12,6 +12,7 @@ import {
   normalizeDhanOptionChain,
   normalizeUpstoxOptionChain,
   resolveInstrument,
+  selectLiveConnectors,
 } from "./connectors.mjs";
 
 function jsonResponse(status, payload) {
@@ -271,5 +272,29 @@ describe("fallback chain", () => {
     expect(() => fetchLiveQuotes({ symbols: ["DOGE"], tokens: {}, fetchImpl: async () => jsonResponse(200, {}) })).toThrow(
       /Unsupported instrument/,
     );
+  });
+});
+
+describe("user-chosen live broker selection", () => {
+  it("uses the requested implemented connector with the other as backup", () => {
+    expect(selectLiveConnectors({ requested: "dhan", primary: "upstox", backup: "dhan" })).toEqual({
+      primary: "dhan",
+      backup: "upstox",
+    });
+    expect(selectLiveConnectors({ requested: "UPSTOX", primary: "dhan", backup: "dhan" })).toEqual({
+      primary: "upstox",
+      backup: "dhan",
+    });
+  });
+
+  it("keeps stored defaults when no per-request broker is sent", () => {
+    expect(selectLiveConnectors({ primary: "upstox", backup: "dhan" })).toEqual({
+      primary: "upstox",
+      backup: "dhan",
+    });
+  });
+
+  it("rejects brokers that only have planned OAuth connectors", () => {
+    expect(() => selectLiveConnectors({ requested: "zerodha" })).toThrow(/only implemented for upstox and dhan/);
   });
 });

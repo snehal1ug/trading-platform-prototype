@@ -22,3 +22,8 @@
 - 2026-12-22: Secret scanner flags fixture tokens ≥8 chars in `accessToken: "..."` / `apiKey: "..."`; use short test fixture values (<8 chars) instead of weakening the scanner.
 - 2026-12-22: Headless Chrome + CDP (built-in WebSocket in Node 24) works well for screen smoke tests: console errors, overflow at 390×844, button clicks; server serves `dist/` and SPA fallback for non-API routes.
 - 2026-12-22: `POST /api/ai/chat` and `POST /api/trades` return 423 while kill switch active; provider keys go in `X-Provider-Key`, broker tokens in `X-Upstox-Token` / `X-Dhan-Token` / `X-Dhan-Client-Id` headers only.
+- 2026-12-23: NSE fetch logic lives in `server/vaultFetch.mjs` and is reused by `scripts/vault-ingest.mjs` and `POST /api/vault/fetch`; keep it shared so UI/CLI behavior stays identical. Fetch failures are recorded in `vault_files` (`status='failed'`, `error`) and never fabricated; retries clear the error.
+- 2026-12-23: `vaultStatus` returns `filesFailed`/`filesTotal` and latest 100 `files` rows; Data Vault page uses `DataTable` so mobile cards work at ≤680px without horizontal overflow.
+- 2026-12-23: Data Vault audit writes must use an allowed audit category (`testing` for fetch actions) due to `audit_log.category` CHECK constraint.
+- 2026-12-23: Manual fetch is strictly user-triggered (Watch · 5s only polls status, never starts fetches); NSE bhavcopy publishes after ~6–6:30 PM IST on trading days only.
+- 2026-12-23: Only `upstox` and `dhan` are implemented live connectors (`LIVE_CONNECTOR_IDS`); connector endpoints accept optional `broker` and reject planned brokers with 400. `BrokerPage` keeps chosen broker state and only enables live fetch when that broker's session-only credentials are present.

@@ -21,6 +21,28 @@ import { useMarketStore } from "../store/useMarketStore";
 import { useTradingStore } from "../store/useTradingStore";
 import type { BrokerFetchToggles } from "../types/trade";
 
+type LiveBrokerId = "upstox" | "dhan";
+
+const LIVE_BROKER_OPTIONS: Array<{ id: LiveBrokerId; name: string; role: string }> = [
+  { id: "upstox", name: "Upstox", role: "Primary connector · OAuth token" },
+  { id: "dhan", name: "Dhan", role: "Backup connector · access token + client id" },
+];
+
+function liveErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) {
+    const payload = error.payload as { attempts?: Array<{ broker: string; ok: boolean; error?: string }> } | null;
+    const attempts = Array.isArray(payload?.attempts) ? payload.attempts : [];
+    if (attempts.length) {
+      const detail = attempts
+        .map((attempt) => `${attempt.broker} ${attempt.ok ? "OK" : `failed — ${attempt.error ?? "unknown error"}`}`)
+        .join("; ");
+      return `${error.message.replace(/\.+$/, "")}. Attempts: ${detail}.`;
+    }
+    return error.message;
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
 const FETCH_LABELS: Record<keyof BrokerFetchToggles, { label: string; hint: string }> = {
   quotes: { label: "Quotes", hint: "Index and stock LTP / OHLC snapshots" },
   optionChain: { label: "Option chain", hint: "Strike-wise OI, premium and IV" },
@@ -41,6 +63,9 @@ export function BrokerPage() {
   const [pendingBroker, setPendingBroker] = useState<BrokerDefinition | null>(null);
   const [sessionKey, setSessionKey] = useState("");
   const [serverNote, setServerNote] = useState<string | null>(null);
+  const [liveBroker, setLiveBroker] = useState<LiveBrokerId>(() =>
+    broker.primaryBroker === "dhan" ? "dhan" : "upstox",
+  );
 
   // Connector status + live read-only feed (session-only tokens kept in component memory).
   const [status, setStatus] = useState<ConnectorStatus | null>(null);
@@ -145,16 +170,37 @@ export function BrokerPage() {
 
   const tokens = () => ({ upstoxToken: upstoxToken.trim(), dhanToken: dhanToken.trim(), dhanClientId: dhanClientId.trim() });
 
+  const selectCredentialsReady =
+    liveBroker === "upstox"
+      ? Boolean(upstoxToken.trim())
+      : Boolean(dhanToken.trim() && dhanClientId.trim());
+  const liveBrokerName = liveBroker === "upstox" ? "Upstox" : "Dhan";
+
+  const chooseLiveBroker = (next: LiveBrokerId, syncSettings = true) => {
+    setLiveBroker(next);
+    setLiveQuotes(null);
+    setLiveChain(null);
+    setLiveError(null);
+    if (syncSettings) {
+      const fallback: LiveBrokerId = next === "upstox" ? "dhan" : "upstox";
+      updateBroker(
+        { primaryBroker: next, backupBroker: fallback },
+        `Live data broker set to ${next === "upstox" ? "Upstox" : "Dhan"}; backup ${fallback}.`,
+      );
+      void syncBrokerPatch({ primaryBroker: next, backupBroker: fallback });
+    }
+  };
+
   const runLiveQuotes = async () => {
     setLiveLoading(true);
     setLiveError(null);
     setLiveChain(null);
     try {
-      const result = await fetchLiveQuotes(liveSymbols, tokens());
+      const result = await fetchLiveQuotes(liveSymbols, tokens(), liveBroker);
       setLiveQuotes(result);
     } catch (error) {
       setLiveQuotes(null);
-      setLiveError(error instanceof Error ? error.message : "Live feed request failed.");
+      setLiveError(liveErrorMessage(error, "Live feed request failed."));
     } finally {
       setLiveLoading(false);
     }
@@ -169,11 +215,11 @@ export function BrokerPage() {
     setLiveError(null);
     setLiveQuotes(null);
     try {
-      const result = await fetchLiveOptionChain(selectedIndex.id, nextExpiry, tokens());
+      const result = await fetchLiveOptionChain(selectedIndex.id, nextExpiry, tokens(), liveBroker);
       setLiveChain(result);
     } catch (error) {
       setLiveChain(null);
-      setLiveError(error instanceof Error ? error.message : "Live option chain request failed.");
+      setLiveError(liveErrorMessage(error, "Live option chain request failed."));
     } finally {
       setLiveLoading(false);
     }
@@ -201,9 +247,10 @@ export function BrokerPage() {
         <div>
           <h1>Broker Connect</h1>
           <p className="page-subtitle">
-            Connect Indian brokers through official OAuth/redirect only. Upstox is the primary read-only live feed and
-            Dhan the backup with automatic fallback on timeout / 429 / 5xx. Read-only analytics is ON by default and live
-            orders stay locked until the owner approves after paper trading and backtest validation.
+            Connect Indian brokers through official OAuth/redirect only. Choose Upstox or Dhan as your live read-only
+            data broker — the other implemented connector is tried as a labelled backup on timeout / 429 / 5xx. Other
+            brokers stay OAuth-planned and simulated. Read-only analytics is ON by default and live orders stay locked
+            until the owner approves after paper trading and backtest validation.
           </p>
         </div>
         <div className="page-header__right">
@@ -218,8 +265,9 @@ export function BrokerPage() {
           <ul className="check-list">
             <li>No password, PIN or TOTP is ever requested or accepted here — official OAuth/redirect only.</li>
             <li>Broker access tokens below stay in component memory, are masked, never saved in the database, never logged and never put in URLs.</li>
+            <li>Live data is fetched separately from the Data Vault; only Upstox and Dhan have implemented read-only connectors in this prototype.</li>
             <li>Read-only mode is locked ON. Live order placement stays disabled in this prototype; order-fetch toggle is locked off.</li>
-            <li>Primary: {primaryName} · Backup: {backupName} · {broker.connectedBrokers.length} connected.</li>
+            <li>Stored primary: {primaryName} · Stored backup: {backupName} · {broker.connectedBrokers.length} connected · Live fetch source: {liveBrokerName}.</li>
           </ul>
         </div>
       </section>
@@ -227,10 +275,11 @@ export function BrokerPage() {
       <section className="card">
         <div className="card__header">
           <div>
-            <h2>Live Read-Only Feed · Upstox primary → Dhan backup</h2>
+            <h2>Live Read-Only Feed · user-chosen broker</h2>
             <p className="card__subtitle">
-              Tokens are sent once in request headers to the local backend, which calls only official read-only market-data
-              endpoints. If Upstox fails, rate-limits or times out, Dhan is tried automatically.
+              Pick an implemented broker for the next read-only fetch. Tokens are sent once in request headers to the
+              local backend, which calls only official market-data endpoints. The other implemented connector is used as
+              a labelled backup if the chosen broker fails, rate-limits or times out.
             </p>
           </div>
           <DataBadge mode={liveQuotes || liveChain ? "live" : "simulated"} label={liveQuotes || liveChain ? "Live read-only data" : "No live feed fetched"} />
@@ -263,6 +312,26 @@ export function BrokerPage() {
 
         <div className="provider-form">
           <label className="field">
+            <span>Live data broker (user choice)</span>
+            <select
+              value={liveBroker}
+              disabled={liveLoading}
+              onChange={(event) => chooseLiveBroker(event.target.value as LiveBrokerId)}
+            >
+              {LIVE_BROKER_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name} — {option.role}
+                </option>
+              ))}
+            </select>
+            <span className="stat-hint">
+              {liveBroker === "upstox"
+                ? "Upstox is tried first. Dhan is used only as a labelled backup when a Dhan token + client id are also entered."
+                : "Dhan is tried first. Upstox is used only as a labelled backup when an Upstox token is also entered."}{" "}
+              Other brokers have no live connector yet and stay simulated.
+            </span>
+          </label>
+          <label className="field">
             <span>Upstox access token (session only, masked)</span>
             <input
               type="password"
@@ -272,9 +341,12 @@ export function BrokerPage() {
               value={upstoxToken}
               onChange={(event) => setUpstoxToken(event.target.value)}
             />
+            <span className="stat-hint">
+              {liveBroker === "upstox" ? "Required for the selected broker" : "Optional backup credentials"}
+            </span>
           </label>
           <label className="field">
-            <span>Dhan access token (backup, session only)</span>
+            <span>Dhan access token (session only, masked)</span>
             <input
               type="password"
               autoComplete="off"
@@ -283,9 +355,12 @@ export function BrokerPage() {
               value={dhanToken}
               onChange={(event) => setDhanToken(event.target.value)}
             />
+            <span className="stat-hint">
+              {liveBroker === "dhan" ? "Required for the selected broker" : "Optional backup credentials"}
+            </span>
           </label>
           <label className="field">
-            <span>Dhan client id (backup, session only)</span>
+            <span>Dhan client id (session only)</span>
             <input
               type="text"
               autoComplete="off"
@@ -294,6 +369,9 @@ export function BrokerPage() {
               value={dhanClientId}
               onChange={(event) => setDhanClientId(event.target.value)}
             />
+            <span className="stat-hint">
+              {liveBroker === "dhan" ? "Required for the selected broker" : "Optional backup credentials"}
+            </span>
           </label>
           <div className="field">
             <span>Instruments</span>
@@ -330,7 +408,7 @@ export function BrokerPage() {
             type="button"
             className="btn-primary"
             onClick={runLiveQuotes}
-            disabled={liveLoading || !liveSymbols.length || !(upstoxToken.trim() || (dhanToken.trim() && dhanClientId.trim()))}
+            disabled={liveLoading || !liveSymbols.length || !selectCredentialsReady}
           >
             {liveLoading ? "Fetching…" : "Fetch live read-only quotes"}
           </button>
@@ -338,7 +416,7 @@ export function BrokerPage() {
             type="button"
             className="btn-secondary"
             onClick={runLiveChain}
-            disabled={liveLoading || !(upstoxToken.trim() || (dhanToken.trim() && dhanClientId.trim()))}
+            disabled={liveLoading || !selectCredentialsReady}
           >
             Fetch {selectedIndex.shortName} option chain ({nextExpiry || "no expiry"})
           </button>
@@ -347,8 +425,11 @@ export function BrokerPage() {
           </button>
         </div>
         <p className="card__footnote">
-          Buttons are disabled until a session token is entered. Token fields live only in this component&apos;s memory
-          and are cleared on page reload or with “Clear session tokens”.
+          {selectCredentialsReady
+            ? `Next live fetch uses ${liveBrokerName} first; any fallback attempt is labelled in the result.`
+            : `Enter ${liveBroker === "upstox" ? "an Upstox access token" : "a Dhan access token and client id"} to enable live fetch for ${liveBrokerName}.`}{" "}
+          Token fields live only in this component&apos;s memory and are cleared on page reload or with “Clear session
+          tokens”.
         </p>
 
         {liveError ? <p className="form-error">{liveError}</p> : null}
@@ -359,7 +440,7 @@ export function BrokerPage() {
               <DataBadge mode="live" label={`Live read-only · ${liveQuotes.source === "upstox" ? "Upstox" : "Dhan"}`} />
               <span className="stat-hint">
                 Fetched {new Date(liveQuotes.fetchedAt).toLocaleTimeString("en-IN")} ·{" "}
-                {liveQuotes.fallbackUsed ? "Backup fallback used after primary failure" : "Primary connector succeeded"}
+                {liveQuotes.fallbackUsed ? "Backup fallback used after selected broker failure" : "Selected broker succeeded"}
               </span>
             </div>
             <div className="stat-grid">
@@ -389,7 +470,7 @@ export function BrokerPage() {
               <DataBadge mode="live" label={`Live option chain · ${liveChain.source === "upstox" ? "Upstox" : "Dhan"}`} />
               <span className="stat-hint">
                 {selectedIndex.name} · spot {formatINR(liveChain.data.spot)} · expiry {liveChain.data.expiry || nextExpiry} ·{" "}
-                {liveChain.fallbackUsed ? "backup fallback used" : "primary connector succeeded"}
+                {liveChain.fallbackUsed ? "backup fallback used" : "selected broker succeeded"}
               </span>
             </div>
             <div className="mini-table-scroll">
@@ -437,8 +518,8 @@ export function BrokerPage() {
           <div>
             <h2>Supported Brokers</h2>
             <p className="card__subtitle">
-              Choose a primary feed and a backup feed. Upstox and Dhan have live read-only connectors; other brokers are
-              OAuth-planned and simulated in this prototype.
+              Only Upstox and Dhan have implemented live read-only connectors — choose one in the live feed panel above.
+              Other brokers are OAuth-planned: connecting them records local state only and never feeds live data.
             </p>
           </div>
           <DataBadge />
@@ -466,7 +547,14 @@ export function BrokerPage() {
                   <span className={`pill ${connected ? "pill--up" : "pill--neutral"}`}>
                     {connected ? "Connected · read-only" : "Not connected"}
                   </span>
-                  {liveReady ? <span className="pill pill--info">Live read-only connector</span> : null}
+                  {liveReady ? (
+                    <span className="pill pill--info">Live read-only connector</span>
+                  ) : (
+                    <span className="pill pill--warn">OAuth-planned · no live connector</span>
+                  )}
+                  {liveReady && liveBroker === definition.id ? (
+                    <span className="pill pill--up">Selected live source</span>
+                  ) : null}
                 </div>
                 <div className="broker-card__actions">
                   {connected ? (
@@ -484,7 +572,7 @@ export function BrokerPage() {
                     </button>
                   ) : (
                     <button type="button" className="btn-primary" onClick={() => openConnect(definition)}>
-                      Connect via OAuth
+                      {liveReady ? "Connect via OAuth" : "Preview OAuth (planned)"}
                     </button>
                   )}
                 </div>
@@ -500,7 +588,10 @@ export function BrokerPage() {
           <div className="card__header">
             <div>
               <h2>Primary &amp; Backup Selection</h2>
-              <p className="card__subtitle">If the primary feed fails or rate-limits, the backup connector is used next.</p>
+              <p className="card__subtitle">
+                Stored broker preference. The live read-only fetch above always uses the broker you choose there; only
+                Upstox and Dhan can fetch live data in this prototype.
+              </p>
             </div>
             <DataBadge />
           </div>
@@ -517,11 +608,15 @@ export function BrokerPage() {
                     `Primary broker set to ${next}; backup ${nextBackup}.`,
                   );
                   void syncBrokerPatch({ primaryBroker: next, backupBroker: nextBackup });
+                  if (next === "upstox" || next === "dhan") chooseLiveBroker(next, false);
                 }}
               >
                 {BROKERS.map((definition) => (
                   <option key={definition.id} value={definition.id}>
                     {definition.name}
+                    {definition.id === "upstox" || definition.id === "dhan"
+                      ? " · live connector"
+                      : " · OAuth-planned (no live data)"}
                   </option>
                 ))}
               </select>
@@ -543,6 +638,9 @@ export function BrokerPage() {
                 {BROKERS.map((definition) => (
                   <option key={definition.id} value={definition.id}>
                     {definition.name}
+                    {definition.id === "upstox" || definition.id === "dhan"
+                      ? " · live connector"
+                      : " · OAuth-planned (no live data)"}
                   </option>
                 ))}
               </select>
@@ -636,7 +734,14 @@ export function BrokerPage() {
             {pendingBroker.id === "dhan" ? (
               <p className="card__footnote">
                 Dhan issues access tokens from its official web portal. Generate one there (never share password, PIN or
-                TOTP here) and paste it into the session-only token field above; Dhan is used as the backup read-only feed.
+                TOTP here) and paste it into the session-only token field above; Dhan can be chosen as the live read-only
+                feed with a token + client id.
+              </p>
+            ) : null}
+            {pendingBroker.id !== "upstox" && pendingBroker.id !== "dhan" ? (
+              <p className="form-error">
+                {pendingBroker.name} has no live read-only connector in this build. Its OAuth flow is planned; marking it
+                connected only updates local state and will not fetch live data.
               </p>
             ) : null}
             {oauthNote ? <p className="stat-hint">{oauthNote}</p> : null}

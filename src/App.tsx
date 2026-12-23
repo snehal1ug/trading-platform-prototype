@@ -3,6 +3,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { AgentPage } from "./pages/AgentPage";
 import { BacktestPage } from "./pages/BacktestPage";
 import { BrokerPage } from "./pages/BrokerPage";
+import { DataVaultPage } from "./pages/DataVaultPage";
 import { ExpiryDayPage } from "./pages/ExpiryDayPage";
 import { FnoPage } from "./pages/FnoPage";
 import { NewsPage } from "./pages/NewsPage";
@@ -17,6 +18,7 @@ const MOBILE_NAV: Array<{ id: PageId; label: string; icon: string }> = [
   { id: "expiry", label: "Expiry", icon: "⚡" },
   { id: "dashboard", label: "Dash", icon: "▦" },
   { id: "radar", label: "Radar", icon: "◎" },
+  { id: "vault", label: "Vault", icon: "▣" },
   { id: "trading", label: "Paper", icon: "▤" },
   { id: "agent", label: "Agent", icon: "✦" },
 ];
@@ -58,6 +60,8 @@ export default function App() {
             <AgentPage />
           ) : activePage === "trading" ? (
             <PaperTradingPage />
+          ) : activePage === "vault" ? (
+            <DataVaultPage />
           ) : activePage === "testing" ? (
             <BacktestPage />
           ) : activePage === "validation" ? (

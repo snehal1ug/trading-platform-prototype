@@ -32,6 +32,7 @@ import {
 } from "../lib/backtest";
 import { validateRealBacktestInput, type RealBacktestField, type RealBacktestFieldErrors } from "../lib/backtestInput";
 import { formatCompact, formatINR } from "../lib/format";
+import { useMarketStore } from "../store/useMarketStore";
 import { useTradingStore } from "../store/useTradingStore";
 import type { TestRun } from "../types/trade";
 
@@ -67,6 +68,7 @@ function testScore(sharpe: number, maxDd: number): number {
 export function BacktestPage() {
   const testRuns = useTradingStore((state) => state.testRuns);
   const addTestRun = useTradingStore((state) => state.addTestRun);
+  const setPage = useMarketStore((state) => state.setPage);
 
   /* ---------- Real Data Vault backtest state ---------- */
   const [instrument, setInstrument] = useState("NIFTY");
@@ -388,6 +390,13 @@ export function BacktestPage() {
             </p>
           </div>
           <div className="page-header__right">
+            <button
+              type="button"
+              className="btn-primary btn-sm"
+              onClick={() => setPage("vault")}
+            >
+              Fetch NSE data
+            </button>
             <button type="button" className="btn-secondary btn-sm" onClick={() => void loadVault()} disabled={vaultLoading}>
               {vaultLoading ? "Refreshing…" : "Refresh status"}
             </button>
@@ -431,12 +440,16 @@ export function BacktestPage() {
             </div>
             {!vaultReady ? (
               <div className="empty-state">
-                No F&amp;O bhavcopy rows imported yet, so real backtests cannot run. Load data from the repo root:
+                No F&amp;O bhavcopy rows imported yet, so real backtests cannot run. Use the Data Vault screen&apos;s
+                manual toggle Fetch NSE bhavcopy button or load data from the repo root:
                 <pre className="pine-code">
                   <code>{`npm run db:migrate\nnpm run vault:ingest -- --kind fno --from 2021-01-01 --to 2026-12-31 --limit 50\nnpm run vault:ingest -- --status`}</code>
                 </pre>
                 Backtests below refuse to fabricate results until F&amp;O sessions are present. Use the model-simulated lab
                 at the bottom of this page for clearly-labelled practice only.
+                <button type="button" className="btn-secondary" onClick={() => setPage("vault")}>
+                  Open Data Vault fetch &amp; monitor
+                </button>
               </div>
             ) : null}
           </>

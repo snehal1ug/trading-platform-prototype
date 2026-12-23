@@ -560,9 +560,12 @@ export function importExpiryCalendar(db, { rows, fileMeta }) {
 export function vaultStatus(db) {
   const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
   const files = db
-    .prepare("SELECT kind, trade_date AS tradeDate, filename, source, source_url AS sourceUrl, downloaded_at AS downloadedAt, rows_imported AS rowsImported, status FROM vault_files ORDER BY id DESC")
+    .prepare(
+      "SELECT kind, trade_date AS tradeDate, filename, source, source_url AS sourceUrl, downloaded_at AS downloadedAt, bytes, rows_imported AS rowsImported, status, error FROM vault_files ORDER BY id DESC",
+    )
     .all();
   const storedFiles = files.filter((file) => file.status === "stored");
+  const failedFiles = files.filter((file) => file.status === "failed");
   const dateRange = db
     .prepare(
       "SELECT MIN(trade_date) AS fromDate, MAX(trade_date) AS toDate FROM vault_files WHERE status = 'stored' AND trade_date IS NOT NULL",
@@ -579,7 +582,9 @@ export function vaultStatus(db) {
     loaded: counts.cash > 0 || counts.fno > 0,
     realDataLoaded: counts.cash > 0 && counts.fno > 0,
     filesStored: storedFiles.length,
-    files: files.slice(0, 50),
+    filesFailed: failedFiles.length,
+    filesTotal: files.length,
+    files: files.slice(0, 100),
     dateRange,
     counts,
   };

@@ -39,6 +39,24 @@ export const LIVE_CONNECTORS = {
   },
 };
 
+export const LIVE_CONNECTOR_IDS = Object.keys(LIVE_CONNECTORS);
+
+/** Resolve the user-chosen live-data broker for one request. */
+export function selectLiveConnectors({ requested, primary = "upstox", backup = "dhan" } = {}) {
+  if (requested === undefined || requested === null || requested === "") {
+    return { primary, backup };
+  }
+  const id = String(requested).trim().toLowerCase();
+  if (!LIVE_CONNECTOR_IDS.includes(id)) {
+    throw new ConnectorError(
+      `Live read-only connectors are only implemented for ${LIVE_CONNECTOR_IDS.join(" and ")}. ${id || "That broker"} stays OAuth-planned/simulated in this prototype.`,
+      { status: 400, fallbackEligible: false },
+    );
+  }
+  const fallback = LIVE_CONNECTOR_IDS.find((item) => item !== id) ?? id;
+  return { primary: id, backup: fallback };
+}
+
 /** Curated instrument catalogue with official broker identifiers. */
 export const INSTRUMENT_CATALOG = [
   {

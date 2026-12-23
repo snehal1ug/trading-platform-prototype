@@ -7,6 +7,7 @@ export type PageId =
   | "broker"
   | "agent"
   | "trading"
+  | "vault"
   | "testing"
   | "validation";
 
@@ -44,6 +45,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "System",
     items: [
+      { id: "vault", label: "Data Vault", icon: "database", hint: "Manual NSE bhavcopy fetch & monitor" },
       { id: "testing", label: "Testing Build", icon: "flask", hint: "5-year backtest" },
       { id: "validation", label: "Validation", icon: "shield", hint: "Security and audit" },
     ],
@@ -83,6 +85,10 @@ export const PAGE_META: Record<PageId, { title: string; description: string }> =
   trading: {
     title: "Paper Trading",
     description: "Paper order pad with the full trade-log field set, SL/risk validation, R:R preview, CSV export, AI dedupe and confirm-before-delete.",
+  },
+  vault: {
+    title: "Data Vault",
+    description: "Manual NSE bhavcopy fetch with date/dataset controls, ingestion monitor with stored/failed provenance, and a separate live-data path via user-chosen Indian broker APIs.",
   },
   testing: {
     title: "Testing Build",

@@ -6,6 +6,9 @@
  *    headers for a single call and are never stored, logged or placed in URLs.
  *  - When the backend is not running the UI falls back to local/simulated mode.
  */
+import type { VaultFetchKind } from "./vaultFetch";
+
+export type { VaultFetchKind };
 
 const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? "").replace(/\/$/, "");
 
@@ -217,10 +220,11 @@ export const fetchOAuthUrl = (broker: string) =>
 export const fetchLiveQuotes = (
   symbols: string[],
   tokens: { upstoxToken?: string; dhanToken?: string; dhanClientId?: string },
+  broker?: string,
 ) =>
   apiFetch<LiveQuotesResponse>("/api/connectors/quotes", {
     method: "POST",
-    body: { symbols },
+    body: { symbols, ...(broker ? { broker } : {}) },
     headers: {
       ...(tokens.upstoxToken ? { "X-Upstox-Token": tokens.upstoxToken } : {}),
       ...(tokens.dhanToken ? { "X-Dhan-Token": tokens.dhanToken } : {}),
@@ -232,10 +236,11 @@ export const fetchLiveOptionChain = (
   symbol: string,
   expiry: string,
   tokens: { upstoxToken?: string; dhanToken?: string; dhanClientId?: string },
+  broker?: string,
 ) =>
   apiFetch<LiveOptionChainResponse>("/api/connectors/option-chain", {
     method: "POST",
-    body: { symbol, expiry },
+    body: { symbol, expiry, ...(broker ? { broker } : {}) },
     headers: {
       ...(tokens.upstoxToken ? { "X-Upstox-Token": tokens.upstoxToken } : {}),
       ...(tokens.dhanToken ? { "X-Dhan-Token": tokens.dhanToken } : {}),
@@ -290,20 +295,26 @@ export const deleteServerTrade = (id: string) =>
 /* Vault + backtest                                                    */
 /* ------------------------------------------------------------------ */
 
+export interface VaultFileRow {
+  kind: string;
+  tradeDate: string | null;
+  filename: string;
+  source: string;
+  sourceUrl: string;
+  downloadedAt: string;
+  bytes: number;
+  rowsImported: number;
+  status: string;
+  error: string;
+}
+
 export interface VaultStatus {
   loaded: boolean;
   realDataLoaded: boolean;
   filesStored: number;
-  files: Array<{
-    kind: string;
-    tradeDate: string | null;
-    filename: string;
-    source: string;
-    sourceUrl: string;
-    downloadedAt: string;
-    rowsImported: number;
-    status: string;
-  }>;
+  filesFailed: number;
+  filesTotal: number;
+  files: VaultFileRow[];
   dateRange: { fromDate: string | null; toDate: string | null };
   counts: {
     cash: number;
@@ -314,7 +325,34 @@ export interface VaultStatus {
   };
 }
 
+export interface VaultFetchFileResult {
+  kind: "fno" | "cash";
+  tradeDate: string;
+  status: "stored" | "skipped" | "failed";
+  rows: number;
+  filename: string;
+  url?: string;
+  error?: string;
+}
+
+export interface VaultFetchResponse {
+  date: string;
+  kind: VaultFetchKind;
+  results: VaultFetchFileResult[];
+  stored: number;
+  skipped: number;
+  failed: number;
+  rows: number;
+  vault: VaultStatus;
+}
+
 export const fetchVaultStatus = () => apiFetch<VaultStatus>("/api/vault/status", { timeoutMs: 5000 });
+export const fetchVaultBhavcopy = (input: { date: string; kind: VaultFetchKind; force?: boolean }) =>
+  apiFetch<VaultFetchResponse>("/api/vault/fetch", {
+    method: "POST",
+    body: input,
+    timeoutMs: 90000,
+  });
 
 export interface RealBacktestStrategyResult {
   strategyId: string;
